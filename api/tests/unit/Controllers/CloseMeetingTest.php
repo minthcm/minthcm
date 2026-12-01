@@ -12,8 +12,8 @@ final class CloseMeetingTest extends TestCase
 {
     // NOTE: ACL-denial and happy-path (status set to 'Held', save() invoked, response structure)
     // are intentionally not covered by this unit test — they require BeanFactory::getBean(), which
-    // triggers the real legacy bootstrap (chdir + DB) not available in tests/bootstrap.php. These
-    // paths are covered by the E2E test: tests/modules/meetings/tests/close-meeting.spec.js.
+    // triggers the real legacy bootstrap (chdir + DB) not available in tests/bootstrap.php. The
+    // happy path is covered by the E2E test: tests/specs/modules/meetings/meetings.business-logic.spec.ts.
     public function testThrowsBadRequestWhenIdIsMissing(): void
     {
         $this->expectException(HttpBadRequestException::class);
