@@ -905,6 +905,82 @@ bean.updateFields({ status: 'Closed' })
 - One file per `file` / `image` field
 - Images with preview
 
+## Unsaved Changes
+
+Leaving a record form that holds changes the user never saved is intercepted: a confirmation asks whether
+those changes may be dropped, and cancelling it keeps the user in the form. Nothing is shown when the user
+did not change anything.
+
+### How a dirty form is recognised
+
+`useUnsavedChangesTracker` (`composables/useUnsavedChangesTracker.ts`) is created by `RecordViewStore` for
+its bean. It compares each field's current `formatted.server` value against a **baseline** — the values the
+form held once it finished loading — and reports the form as dirty when any of them differs.
+
+```typescript
+// views/RecordView/RecordView.vue — at the end of onMounted, after init and any prefill
+store.captureBaseline()
+```
+
+Nothing else is consulted, and that is deliberate:
+
+- **A baseline neutralises everything that fills the form in while it loads** — vardef defaults, MintLogic
+  INIT rules, query prefill, a duplicated record. Whatever they wrote *is* the baseline, so it never reads
+  as user work.
+- **No per-field "was written" flag is used.** `useField.isDirty` cannot serve this purpose: it lives on the
+  field instance, and `useBean.setFields()` builds fresh instances on every MintLogic pass
+  (`fetchLogic()` → `setFields(logic.getUpdatedFields(...))`), which silently drops the flag. That is what
+  made a changed end hour on a work schedule leave without any warning, while a changed task name warned
+  correctly — work schedules have MintLogic rules, tasks did not.
+- **Comparing values sees every way a value can change**, including the field components that mutate their
+  model in place instead of emitting (`datetime.edit.vue`, `file.edit.vue`, `id.edit.vue`), which no signal
+  taken from `RecordViewStore.updateField()` can see.
+
+Both sides of every comparison are read the same way (`fields[name].formatted.server`), so no format
+conversion is involved and no field type can drift out of step with its baseline. Numeric vardef types
+(`int`, `float`, `double`, `decimal`, `currency`, `bool`) are additionally compared as numbers, because a
+field may render a stored `1000.000000` as `1000,00`; everything else is compared by shape, so a `varchar`
+or `phone` value like `007` is never mistaken for `7`.
+
+### Baseline lifecycle
+
+| Situation | Call |
+|---|---|
+| Form finished loading | `RecordViewStore.captureBaseline()` (from `RecordView.vue`) |
+| Successful save | `endSave(true)` re-captures it |
+| Cancel button / discarded on leaving | `RecordViewStore.discardEdits()` — restores the bean, returns to detail mode, re-captures |
+| Another record's form is mounted | `resetBean()` → `reset()` (no baseline until the new form captures one) |
+| Save in flight | `beginSave()` / `endSave(saved)` |
+
+While no baseline exists nothing is reported as unsaved, so a form still loading never prompts.
+`beginSave()`/`endSave()` exist because creating a record navigates from **inside** `useBean.save()`
+(`router.push()` to the new record) and that branch never calls `retrieve()` — without the bracket, saving a
+new record would ask the user whether to discard the changes it had just written.
+
+### Where the leaving is intercepted
+
+- **In-app navigation** — `unsavedChangesGuard` (`router/guards/unsavedChangesGuard.ts`), a global
+  `beforeEach` registered **after** the auth/ACL guard: a navigation that guard rejects outright (no access
+  to the target) must not cost the user their changes, and a navigation it answers with a redirect restarts
+  the chain, so the question is asked once — for the target the user actually reaches. It is a global guard
+  rather than `beforeRouteLeave` because subpanel edit/create actions jump from one record's EditView
+  straight to another's, reusing `RecordView`, where a component leave guard never fires. Login and
+  installer targets (`meta.auth === false`, `meta.entryPoint`) are never blocked, so an expired session
+  cannot trap the user in a form.
+- **Refresh, tab close, address typed into the bar** — `useUnloadWarning()`
+  (`composables/useUnloadWarning.ts`), wired up in `RecordView.vue`. The dialog is the browser's own: no
+  custom wording, no "Save" button.
+
+### What it does not cover
+
+Relationship changes made through `useLink` (subpanel add/remove) and replacing a file with one of the same
+name do not change a field value, so they are not reported as unsaved work.
+
+Two field types can report a change the user did not make, because they rewrite their own value when they
+mount — after the baseline was taken — and the rewritten value genuinely differs: `markdown`
+(`markdown.edit.vue` decodes HTML entities) and `html`/`richtext` (TinyMCE reserialises the content it is
+given). Both settle after the first save. Fixing them means changing those components, not the tracker.
+
 ## Best Practices
 
 ### ✅ DO

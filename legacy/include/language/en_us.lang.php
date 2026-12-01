@@ -4732,6 +4732,8 @@ $app_strings['LBL_MINT4_BEAN_DELETE_CONFIRM'] = 'Are you sure you want to delete
 $app_strings['LBL_MINT4_MASS_DELETE_CONFIRM'] = 'Are you sure you want to delete selected items?';
 $app_strings['LBL_MINT4_MASS_DELETE_ERROR'] = 'Failed to delete selected items';
 
+$app_strings['LBL_MINT4_UNSAVED_CHANGES_CONFIRM'] = 'You have unsaved changes. Do you want to leave the form and discard them?';
+
 $app_list_strings['dropzone_labels'] = [
     'dictDefaultMessage' => "Click to add attachment / drag files here",
     'dictFallbackMessage' => 'Your browser does not support drag\'n\'drop file uploads',
