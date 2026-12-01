@@ -84,6 +84,7 @@ $mod_strings = array(
    'LBL_LIST_STATUS' => 'Status',
    'LBL_LIST_SUBJECT' => 'Subject',
    'LBL_LOCATION' => 'Location:',
+   'LBL_MEETING_DATE_END_BEFORE_START' => 'Date end cannot be before date start',
    'LBL_MINSS_ABBREV' => 'm',
    'LBL_MODIFIED_BY' => 'Modified by',
    'LBL_MODULE_NAME' => 'Meetings',
