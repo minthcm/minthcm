@@ -2,7 +2,7 @@
     <div>
         <label>{{ props.label }}</label>
         <div class="detail-field-row">
-            <div>{{ props.defs.inputType === 'password' ? '••••••••' : props.field.model }}</div>
+            <div>{{ props.defs.inputType === 'password' ? '••••••••' : props.modelValue }}</div>
         </div>
     </div>
 </template>

@@ -313,7 +313,9 @@ class ModuleController
                 $mint_bean->{$field} = $value;
             }
         }
-        $result = (new MintLogic($mint_bean))->getChanged($triggerFields);
+        $result = !empty($triggerFields)
+            ? (new MintLogic($mint_bean))->getChanged($triggerFields)
+            : (new MintLogic($mint_bean))->getInitial();
         $response->getBody()->write(json_encode($result));
         return $response;
     }

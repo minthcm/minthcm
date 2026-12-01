@@ -204,6 +204,7 @@ class MintLogic
             'readonly' => [],
             'required' => [],
             'update' => [],
+            'calculated' => [],
             'options' => [],
         ];
 
@@ -212,6 +213,13 @@ class MintLogic
         foreach ($update as $field => $value) {
             $this->bean->{$field} = $value;
             $logic['update'][$field] = $this->bean->{$field};
+        }
+
+        // Calculated
+        $calculated = self::calculateExpression($rule['logic']['calculated'], $this->bean) ?? [];
+        foreach ($calculated as $field => $value) {
+            $this->bean->{$field} = $value;
+            $logic['calculated'][$field] = $this->bean->{$field};
         }
 
         // Visible

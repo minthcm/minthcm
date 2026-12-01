@@ -7,11 +7,13 @@ use Doctrine\ORM\ORMInvalidArgumentException;
 use MintHCM\Data\ORM\Doctrine\MintEntity\MintEntity;
 use MintHCM\Data\ORM\Doctrine\MintRepository\Traits\EntitiesListTrait;
 use MintHCM\Data\ORM\Doctrine\MintRepository\Traits\LegacyActionsTrait;
+use MintHCM\Data\ORM\Doctrine\MintRepository\Traits\MintLogicTrait;
 
 class MintEntityRepository extends EntityRepository
 {
     use LegacyActionsTrait;
     use EntitiesListTrait;
+    use MintLogicTrait;
 
     public function getNewEntity()
     {
@@ -37,6 +39,8 @@ class MintEntityRepository extends EntityRepository
         if (! $entity instanceof MintEntity) {
             throw ORMInvalidArgumentException::invalidObject('MintEntityRepository#save()', $entity);
         }
+
+        $this->applyCalculated($entity);
 
         $this->_em->persist($entity);
 
