@@ -253,8 +253,8 @@ watch(() => description.value, calculateUserQuery)
         cursor: pointer;
         > * {
             font-size: 32px;
-            background: #eee;
-            color: #444;
+            background: var(--mint-bg-surface-alt);
+            color: var(--mint-text);
             width: 48px;
             height: 48px;
             object-fit: cover;

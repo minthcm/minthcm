@@ -68,8 +68,8 @@ const usersList = computed(() => {
 <style scoped lang="scss">
 .mint-comments-users-hint {
     padding: 8px 0px;
-    background: white;
-    border: thin solid #0003;
+    background: rgb(var(--v-theme-surface));
+    border: thin solid var(--mint-border);
     min-width: 270px;
     height: 100%;
     overflow-y: scroll;
@@ -91,7 +91,7 @@ const usersList = computed(() => {
         color: rgb(var(--v-theme-secondary));
 
         &:hover {
-            background: #0001;
+            background: rgba(var(--v-theme-on-surface), 0.06);
             cursor: pointer;
         }
     }
@@ -101,8 +101,8 @@ const usersList = computed(() => {
         height: fit-content;
         > * {
             font-size: 20px;
-            background: #eee;
-            color: #444;
+            background: var(--mint-bg-surface-alt);
+            color: var(--mint-text);
             width: 32px;
             height: 32px;
             object-fit: cover;
