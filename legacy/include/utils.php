@@ -1704,7 +1704,7 @@ function create_guid()
     $microTime = microtime();
     list($a_dec, $a_sec) = explode(' ', $microTime);
 
-    $dec_hex = dechex($a_dec * 1000000);
+    $dec_hex = dechex((int) round($a_dec * 1000000));
     $sec_hex = dechex($a_sec);
 
     ensure_length($dec_hex, 5);
@@ -3950,7 +3950,42 @@ function display_stack_trace($textOnly = false)
     return $out;
 }
 
-function StackTraceErrorHandler($errno, $errstr, $errfile, $errline, $errcontext)
+function StackTraceErrorHandler($errno, $errstr, $errfile, $errline, $errcontext = []): bool
+{
+    if (isErrorSilenced($errno)) {
+        return false;
+    }
+    handleStackTraceError($errno, $errstr, $errfile, $errline, true);
+    return true;
+}
+
+/**
+ * Logs the error with its stack trace without writing anything to the output.
+ * Use it where the output must stay clean, e.g. JSON responses of the API.
+ */
+function StackTraceLogOnlyErrorHandler($errno, $errstr, $errfile, $errline): bool
+{
+    if (isErrorSilenced($errno)) {
+        return false;
+    }
+    handleStackTraceError($errno, $errstr, $errfile, $errline, false);
+    return true;
+}
+
+/**
+ * Tells whether the code deliberately silenced the error with the @ operator or error_reporting(0).
+ * A custom error handler is called for such errors too, so it has to skip them itself.
+ * Since PHP 8 the @ operator leaves only the fatal error levels in error_reporting().
+ */
+function isErrorSilenced(int $errno): bool
+{
+    $fatalLevels = E_ERROR | E_CORE_ERROR | E_COMPILE_ERROR | E_USER_ERROR | E_RECOVERABLE_ERROR | E_PARSE;
+    $reportingLevel = error_reporting();
+
+    return ($reportingLevel & $errno) === 0 && ($reportingLevel & ~$fatalLevels) === 0;
+}
+
+function handleStackTraceError($errno, $errstr, $errfile, $errline, bool $display): void
 {
     $error_msg = " $errstr occurred in <b>$errfile</b> on line $errline [" . date('Y-m-d H:i:s') . ']';
 
@@ -3965,6 +4000,14 @@ function StackTraceErrorHandler($errno, $errstr, $errfile, $errline, $errcontext
             $halt_script = false;
             break;
 
+        case E_USER_DEPRECATED:
+            // no break
+        case E_DEPRECATED:
+            // no break
+        case E_STRICT:
+            $type = 'Deprecated';
+            $halt_script = false;
+            break;
 
         case E_USER_WARNING:
             $type = 'User warning';
@@ -4006,16 +4049,31 @@ function StackTraceErrorHandler($errno, $errstr, $errfile, $errline, $errcontext
             break;
     }
     $error_msg = '<b>[' . $type . ']</b> ' . $error_msg;
-    echo $error_msg;
-    $trace = display_stack_trace();
-    \SuiteCRM\ErrorMessage::log("Catch an error: $error_msg \nTrace info:\n" . $trace);
+    if ($display) {
+        echo $error_msg;
+        $trace = display_stack_trace();
+    } else {
+        // display_stack_trace() echoes the trace, so it is captured to keep the output clean
+        ob_start();
+        $trace = display_stack_trace(true);
+        ob_end_clean();
+    }
+    $logMessage = "Catch an error: $error_msg \nTrace info:\n" . $trace;
+    if (class_exists('LoggerManager', false)) {
+        \SuiteCRM\ErrorMessage::log($logMessage);
+    } else {
+        // entryPoint.php registers this handler before it loads LoggerManager, so early errors go to the PHP error log
+        error_log(strip_tags($logMessage));
+    }
     if ($halt_script) {
         exit(1);
     }
 }
 
 if (isset($sugar_config['stack_trace_errors']) && $sugar_config['stack_trace_errors']) {
-    set_error_handler('StackTraceErrorHandler');
+    // Entry points with JSON output (API, MCP) define MINT_ERRORS_LOG_ONLY before loading entryPoint.php
+    $stackTraceHandler = defined('MINT_ERRORS_LOG_ONLY') ? 'StackTraceLogOnlyErrorHandler' : 'StackTraceErrorHandler';
+    set_error_handler($stackTraceHandler, E_ALL);
 }
 
 function get_sub_cookies($name)

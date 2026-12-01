@@ -1,7 +1,7 @@
 {$start_sectionrepository}
 
 /**
-{if $repositorySet}
+{if !empty($repositorySet)}
  * @ORM\Entity(repositoryClass="{$repositoryClassPath}")
 {else}
  * @ORM\Entity

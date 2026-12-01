@@ -1,7 +1,7 @@
 {$start_sectionproperties}
 
 {if $generate_custom_entity}
-{if $isCustom}
+{if !empty($isCustom)}
 {include file="$custom_entity_fields_tpl"}
 {else}
 {include file="$main_entity_fields_tpl"}
@@ -11,15 +11,15 @@
     /**
 {if $field.isId}
      * @ORM\Id
-{if $field.CustomIdGenerator}
+{if !empty($field.CustomIdGenerator)}
      * @ORM\GeneratedValue(strategy="CUSTOM")
      * @ORM\CustomIdGenerator({$field.CustomIdGenerator})
 {/if}
 {/if}
-{if $field.columnAttributes}
+{if !empty($field.columnAttributes)}
      * @ORM\Column({$field.columnAttributes})
 {/if}
-{if $field.attributes}
+{if !empty($field.attributes)}
 {foreach from=$field.attributes item=attribute}
      * {$attribute}
 {/foreach}

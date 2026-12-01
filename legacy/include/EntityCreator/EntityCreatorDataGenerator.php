@@ -113,7 +113,7 @@ class EntityCreatorDataGenerator
             if (
                 in_array($fieldDef['name'], self::VIRTUAL_FIELDS)
                 && empty($fieldDef['dbType'])
-                && 'non-db' === $fieldDef['source']) {
+                && 'non-db' === ($fieldDef['source'] ?? null)) {
                 $this->data['fields'][$fieldDef['name']] = [
                     'name' => $fieldDef['name'],
                     'columnAttributes' => null,
@@ -124,7 +124,7 @@ class EntityCreatorDataGenerator
             }
             if ((! empty($fieldDef['source']) && 'non-db' === $fieldDef['source'])
                 || (in_array($fieldDef['type'], self::SKIP_TYPES) && (empty($fieldDef['dbType']) || 'id' !== $fieldDef['dbType']))
-                || 'custom_fields' === $fieldDef['source']
+                || 'custom_fields' === ($fieldDef['source'] ?? null)
             ) {
                 continue;
             }
@@ -181,7 +181,7 @@ class EntityCreatorDataGenerator
 
     protected function buildRelationshipFields()
     {
-        foreach ($this->vardefs['relationships'] as $relationshipName => $relationshipDef) {
+        foreach ($this->vardefs['relationships'] ?? [] as $relationshipName => $relationshipDef) {
             if (empty($relationshipDef['lhs_module']) || empty($relationshipDef['rhs_module'])) {
                 continue;
             }

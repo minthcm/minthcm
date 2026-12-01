@@ -46,6 +46,10 @@
 if (!defined('sugarEntry')) {
     define('sugarEntry', true);
 }
+// API responses must stay valid JSON: PHP errors go to the logs, never to the output.
+// Set before entryPoint.php, so warnings raised while it loads are covered too.
+ini_set('display_errors', '0');
+define('MINT_ERRORS_LOG_ONLY', true);
 chdir('../legacy/');
 require_once 'include/entryPoint.php';
 chdir('../api/');
