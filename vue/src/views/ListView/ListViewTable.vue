@@ -344,6 +344,8 @@ function getItemActions(item: Record<string, unknown>) {
 </script>
 
 <style scoped lang="scss">
+$name-column-min-width: 160px;
+
 .list-table {
     a {
         text-decoration: none;
@@ -388,6 +390,23 @@ function getItemActions(item: Record<string, unknown>) {
         outline: 2px solid rgb(var(--v-theme-secondary-dark));
         outline-offset: 2px;
         border-radius: 50%;
+    }
+
+    // Name column (2nd, after checkboxes): never squeezed below a readable width;
+    // `break-word` (unlike `anywhere`) does not lower min-content, so the table scrolls horizontally instead.
+    &.sticky-columns {
+        :deep(th:nth-child(2)),
+        :deep(td:nth-child(2)) {
+            min-width: $name-column-min-width;
+        }
+
+        :deep(td:nth-child(2)) {
+            overflow-wrap: break-word;
+        }
+
+        :deep(th:nth-child(2)) {
+            white-space: nowrap;
+        }
     }
 
     @media only screen and (min-width: 1280px) {

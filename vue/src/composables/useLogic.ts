@@ -7,6 +7,7 @@ interface Logic {
     readonly: { [fieldName: string]: boolean }
     required: { [fieldName: string]: boolean }
     visible: { [fieldName: string]: boolean }
+    calculated: { [fieldName: string]: any }
     options: { [fieldName: string]: any }
 }
 
@@ -70,6 +71,9 @@ export const useLogic = (module: string) => {
                 } else if (readonlyFields.includes(fieldName)) {
                     readonlyFields.splice(readonlyFields.indexOf(fieldName), 1)
                 }
+            })
+            Object.entries(s.logic.calculated ?? {}).forEach(([fieldName, value]) => {
+                readonlyFields.push(fieldName)
             })
         })
         return readonlyFields
@@ -136,21 +140,27 @@ export const useLogic = (module: string) => {
         rules = rules || activeRules.value
         const updatedFields: { [key: string]: any } = {}
         rules.forEach((rule) => {
-            if (!rule.logic?.update) return
-            Object.entries(rule.logic.update).forEach(([fieldName, value]) => {
-                // MintLogic auto-adds update:null for every visible:false field.
-                // Skip that null when another rule makes the field visible in the end —
-                // otherwise the API value loaded into the form would be wiped.
-                if (value === null && rule.logic.visible?.[fieldName] === false && !hiddenFields.value.includes(fieldName)) {
-                    return
-                }
-                // MintLogic adds update:null for readonly non-db fields (e.g. parent_name)
-                // when the Sugar bean cannot populate them. Skip to keep the serializer value.
-                if (value === null && rule.logic.readonly?.[fieldName] === true) {
-                    return
-                }
-                updatedFields[fieldName] = value
-            })
+            if (rule.logic?.update) {
+                Object.entries(rule.logic.update).forEach(([fieldName, value]) => {
+                    // MintLogic auto-adds update:null for every visible:false field.
+                    // Skip that null when another rule makes the field visible in the end —
+                    // otherwise the API value loaded into the form would be wiped.
+                    if (value === null && rule.logic.visible?.[fieldName] === false && !hiddenFields.value.includes(fieldName)) {
+                        return
+                    }
+                    // MintLogic adds update:null for readonly non-db fields (e.g. parent_name)
+                    // when the Sugar bean cannot populate them. Skip to keep the serializer value.
+                    if (value === null && rule.logic.readonly?.[fieldName] === true) {
+                        return
+                    }
+                    updatedFields[fieldName] = value
+                })
+            }
+            if (rule.logic?.calculated) {
+                Object.entries(rule.logic.calculated).forEach(([fieldName, value]) => {
+                    updatedFields[fieldName] = value
+                })
+            }
         })
         return updatedFields
     }

@@ -17,7 +17,7 @@
             :state="fieldState"
             :hidePencil="true"
             :field="props.field"
-            :modelValue="props.field?.model ?? modelValue"
+            :modelValue="props.modelValue ?? props.field?.model ?? modelValue"
             :view="view"
         />
         <p :id="`${props.defs.name}-${instanceId}-help`" hidden>

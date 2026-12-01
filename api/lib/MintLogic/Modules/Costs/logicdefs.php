@@ -6,38 +6,33 @@ use MintHCM\Lib\MintLogic\Exceptions\ValidationException;
 
 return [
     'rules' => [
-        'init' => [
-            'hooks' => [Hook::INIT],
-            'logic' => [
-                'readonly' => [
-                    'assigned_user_name' => true,
-                ],
-            ],
-        ],
         'assigned' => [
             'hooks' => [Hook::INIT, Hook::CHANGE],
             'triggerFields' => ['delegation_name', 'transportation_name'],
             'logic' => [
-                'update' => function ($bean) {
+                'calculated' => function ($bean) {
                     global $current_user; /** @var User $current_user */
                     if ('transport' == $bean->type && !empty($bean->transportation_id)) {
-                        $transportation = BeanFactory::getBean('Transportations', $bean->transportation_id);
-                        if ($transportation && $transportation->id) {
+                        $transportation = MintHCM\Data\BeanFactory::getBean('Transportations', $bean->transportation_id);
+                        if (!empty($transportation->id)) {
                             return [
                                 'assigned_user_id' => $transportation->assigned_user_id,
                                 'assigned_user_name' => $transportation->assigned_user_name,
                             ];
                         }
-                    } else {
-                        $delegation = BeanFactory::getBean('Delegations', $bean->delegation_id);
-                        if ($delegation && $delegation->id) {
+                    } else if (!empty($bean->delegation_id)) {
+                        $delegation = MintHCM\Data\BeanFactory::getBean('Delegations', $bean->delegation_id);
+                        if (!empty($delegation->id)) {
                             return [
                                 'assigned_user_id' => $delegation->assigned_user_id,
                                 'assigned_user_name' => $delegation->assigned_user_name,
                             ];
                         }
                     }
-                    return [];
+                    return [
+                        'assigned_user_id' => $current_user->id,
+                        'assigned_user_name' => $current_user->name,
+                    ];
                 },
             ],
         ],

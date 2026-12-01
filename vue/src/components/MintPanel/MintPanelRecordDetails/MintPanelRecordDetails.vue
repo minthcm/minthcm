@@ -165,7 +165,7 @@
                                     :errorMessage="store.bean.errorMessages[row[n - 1].name]"
                                     :isDirty="store.bean.isDirty || store.bean.fields[row[n - 1].name]?.isDirty"
                                     :field="store.bean.fields[row[n - 1].name]"
-                                    :modelValue="store.bean.fields[row[n - 1].name]?.model"
+                                    :modelValue="store.view === 'detail' ? store.bean.syncAttributes[row[n - 1].name] : store.bean.fields[row[n - 1].name]?.model"
                                     @update:modelValue="
                                         (value, additionalFields) =>
                                             store.updateField(row[n - 1].name, value, additionalFields)
@@ -347,7 +347,12 @@ const computeRows = (panel) => {
     return singleFieldRows
 }
 
-const edit = () => {
+const edit = async () => {
+    try {
+        await store.bean.fetchInitialLogic()
+    } catch {
+        // Calculated fields are recalculated on save anyway — keep the rules loaded with the record
+    }
     store.view = 'edit'
     store.inlineEditField = ''
     store.inlineEditFieldSaving = ''

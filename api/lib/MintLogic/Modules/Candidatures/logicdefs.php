@@ -6,14 +6,6 @@ use MintHCM\Lib\MintLogic\Hook;
 
 return [
     'rules' => [
-        'init' => [
-            'hooks' => [Hook::INIT],
-            'logic' => [
-                'readonly' => [
-                    'linkedin' => true,
-                ],
-            ],
-        ],
         'notHired' => [
             'hooks' => [Hook::ALL, Hook::CHANGE],
             'triggerFields' => ['status'],
@@ -50,8 +42,8 @@ return [
             'triggerFields' => ['parent_id', 'parent_type'],
             'trigger' => Formula::and(Formula::equals('$parent_type', 'Candidates')),
             'logic' => [
-                'update' => function ($bean) {
-                    $candidate = BeanFactory::getBean('Candidates', $bean->parent_id);
+                'calculated' => function ($bean) {
+                    $candidate = MintHCM\Data\BeanFactory::getBean('Candidates', $bean->parent_id);
                     return ['linkedin' => $candidate->linkedin ?? ''];
                 },
             ],

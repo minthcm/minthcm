@@ -132,6 +132,36 @@ Updates field values. Can be an array or a function:
 }
 ```
 
+The user can still edit a field set by `update`. For derived values that must not be edited, use `calculated`.
+
+##### `calculated`
+Computes field values that the user cannot override. Syntax is the same as `update` (array or function returning an array):
+```php
+'calculated' => function ($bean) {
+    $delegation = BeanFactory::getBean('Delegations', $bean->delegation_id);
+    if ($delegation && $delegation->id) {
+        return [
+            'assigned_user_id' => $delegation->assigned_user_id,
+            'assigned_user_name' => $delegation->assigned_user_name,
+        ];
+    }
+    return [];
+}
+```
+
+Differences from `update`:
+
+| | `update` | `calculated` |
+|---|---|---|
+| Frontend field state | Editable | Readonly (automatic, no separate `readonly` rule needed) |
+| Backend enforcement | No | Yes - recalculated before save |
+| Use case | Suggested/default values | Derived values |
+| API response key | `logic.update` | `logic.calculated` |
+
+Backend enforcement is done by `MintLogicTrait::applyCalculated()`, called in `MintEntityRepository::save()`. It runs rules for `Hook::CHANGE`, so a `calculated` rule must include `Hook::CHANGE` (typically `[Hook::INIT, Hook::CHANGE]`) to be enforced on save. Records saved directly through legacy `SugarBean::save()` (e.g. cyclic records) are not recalculated.
+
+When the user switches a record to edit mode, the frontend reloads initial logic (`useBean().fetchInitialLogic()`) so calculated values are up to date before editing.
+
 ##### `validation`
 Defines validators for specific fields. A value can be a `Validator` class, a `Formula::validate(...)` expression or a list of them:
 ```php
@@ -515,7 +545,10 @@ Example record response with logic (`ModuleController::mergeRecordData()`):
             "required_field": true
           },
           "update": {
-            "calculated_field": "new_value"
+            "field": "new_value"
+          },
+          "calculated": {
+            "derived_field": "computed_value"
           },
           "options": {}
         },
@@ -534,9 +567,10 @@ When `trigger` is `false`, `logic` is an empty array. Fields hidden with `visibl
 1. **Rule organization** - Give rules meaningful names as keys in the `rules` array
 2. **Optimization** - Use `triggerFields` to limit rule execution to necessary cases only
 3. **Trigger conditions** - Use `trigger` to conditionally apply entire rules
-4. **Functions vs arrays** - Use functions in `update` when the value depends on complex logic or other fields
-5. **Validators** - Create separate validator classes for complex validation logic
-6. **Documentation** - Add comments explaining the business logic of rules
+4. **Functions vs arrays** - Use functions in `update`/`calculated` when the value depends on complex logic or other fields
+5. **`update` vs `calculated`** - Use `calculated` for values that must always be derived and never edited by the user; `update` only for editable defaults/suggestions
+6. **Validators** - Create separate validator classes for complex validation logic
+7. **Documentation** - Add comments explaining the business logic of rules
 7. **Testing** - Test different form behavior scenarios
 
 ## Extending via Custom
@@ -603,7 +637,7 @@ When migrating legacy modules from old views to new recordviewdefs-based views, 
 | View Tool | MintLogic Equivalent | Notes |
 |-----------|---------------------|-------|
 | `vt_dependency` | `visible` logic | Requires BOTH show and hide rules |
-| `vt_calculated` | `update` logic | Use function with BeanFactory |
+| `vt_calculated` | `calculated` logic | Readonly + enforced on save; use function with BeanFactory |
 | `vt_required` | `required` logic | Requires BOTH true and false rules |
 | `vt_readonly` | `readonly` logic | Single rule often sufficient |
 
@@ -653,7 +687,7 @@ return [
     'hooks' => [Hook::INIT, Hook::CHANGE],
     'triggerFields' => ['delegation_id'],
     'logic' => [
-        'update' => function ($bean) {
+        'calculated' => function ($bean) {
             if (!empty($bean->delegation_id)) {
                 $delegation = \BeanFactory::getBean('Delegations', $bean->delegation_id);
                 if ($delegation && !empty($delegation->assigned_user_id)) {
@@ -666,7 +700,7 @@ return [
 ],
 ```
 
-**Note**: Update functions must always return an array, even if empty.
+**Note**: `update` and `calculated` functions must always return an array, even if empty.
 
 For complete recordview structure documentation, see: `vue/documentation/12-recordviewdefs.md`
 

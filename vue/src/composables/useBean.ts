@@ -324,6 +324,17 @@ export const useBean = (module: string, id: string, fetch_links: Array<string> =
         })
     }
 
+    async function fetchInitialLogic() {
+        const response = await mintApi.post(`${module}/Logic${id ? `/${id}` : ''}`, {
+            attributes: fieldsValues.value,
+            triggerFields: []
+        })
+        if (response.data.rules?.length) {
+            logic.rules.value = response.data.rules
+            setFields(logic.getUpdatedFields())
+        }
+    }
+
     async function fetchLogic(triggerFields: string[] = []) {
         const response = await mintApi.post(`${module}/Logic${id ? `/${id}` : ''}`, {
             attributes: fieldsValues.value,
@@ -637,5 +648,6 @@ export const useBean = (module: string, id: string, fetch_links: Array<string> =
         originalId,
         clearDuplicateState,
         abort,
+        fetchInitialLogic,
     }
 }
