@@ -169,6 +169,7 @@ Be part of the conversation.
 ## Do you have a problem? Maybe you'd like to ask us about something? ❌
 
 - ❓ If you are looking for help, start a [discussion](https://github.com/minthcm/minthcm/discussions).
+- 🛠️ For installation or upgrade help, use [Installation & upgrade](https://github.com/minthcm/minthcm/discussions/categories/installation-upgrade).
 
 - 🐛 If you found a bug, create a new issue on [GitHub](https://github.com/minthcm/minthcm/issues).
 
