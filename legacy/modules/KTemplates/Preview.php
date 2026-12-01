@@ -61,7 +61,17 @@ require_once('include/tcpdf/gen_preview.php');
 
 global $beanList, $beanFiles, $focus, $pdftemplate, $app_strings, $timedate, $app_list_strings, $sugar_config;
 require_once 'modules/KReports/Plugins/Integration/kpdfexport/templates_engine.php';
-$file = file_get_contents("modules/KReports/Plugins/Integration/kpdfexport/templates/{$_REQUEST['template']}.html");
+$templateDir = 'modules/KReports/Plugins/Integration/kpdfexport/templates/';
+$templatePath = $templateDir . $_REQUEST['template'] . '.html';
+// Confine the request-controlled template name to the templates directory,
+// mirroring the realpath guard already used by the KReports exporter.
+$resolvedTemplate = realpath($templatePath);
+$resolvedDir = realpath($templateDir);
+if ($resolvedTemplate === false || $resolvedDir === false
+   || strpos($resolvedTemplate, $resolvedDir . DIRECTORY_SEPARATOR) !== 0) {
+   die('Invalid template');
+}
+$file = file_get_contents($resolvedTemplate);
 $tempEngine = new TemplateEngine($file);
 $focus = new KReport();
 $focus = $focus->retrieve($_REQUEST['module_name']);
