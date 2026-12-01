@@ -25,6 +25,7 @@
     "md-editor-v3": "^6.1.1",
     "pinia": "^2.0.34",
     "roboto-fontface": "*",
+    "screenfull": "^6.0.2",
     "tinymce": "^7.2.0",
     "uuid": "^9.0.1",
     "vue": "^3.2.47",
