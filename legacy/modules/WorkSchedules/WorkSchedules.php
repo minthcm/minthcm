@@ -51,6 +51,7 @@ require_once 'modules/WorkSchedules/AcceptWorkScheduleValidator.php';
 #[\AllowDynamicProperties]
 class WorkSchedules extends Basic
 {
+    const LEAVE_CREATED_NOTIFICATION_TYPES = ['holiday', 'sick', 'sick_care', 'occasional_leave', 'leave_at_request', 'overtime', 'excused_absence'];
 
     public $new_schema = true;
     public $module_dir = 'WorkSchedules';
@@ -224,11 +225,25 @@ class WorkSchedules extends Basic
             $notification->run();
         }
         
-        if ($new_record && in_array($this->type, ['holiday', 'sick', 'sick_care', 'occasional_leave', 'leave_at_request', 'overtime', 'excused_absence'])) {
+        if ($this->shouldNotifyLeaveCreated($new_record, $fetched_row_before_save)) {
             $notification = NotificationFactory::getNotification('WorkScheduleLeaveCreated', $this);
             $notification->run();
         }
     }
+    protected function shouldNotifyLeaveCreated($new_record, $fetched_row_before_save = null)
+    {
+        if (!in_array($this->type, self::LEAVE_CREATED_NOTIFICATION_TYPES)) {
+            return false;
+        }
+        if ($new_record) {
+            return true;
+        }
+        $previous_type = $fetched_row_before_save['type'] ?? null;
+
+        return $previous_type !== $this->type
+            && !in_array($previous_type, self::LEAVE_CREATED_NOTIFICATION_TYPES);
+    }
+
     protected function checkUniqueTime()
     {
         global $db, $current_user;
