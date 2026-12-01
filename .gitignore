@@ -101,3 +101,4 @@ api/.phpunit.result.cache
 .playwright-cli/
 # Firebase
 legacy/include/Integrations/Firebase/Cache/
+.phpunit.result.cache

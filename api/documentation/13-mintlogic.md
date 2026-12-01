@@ -529,6 +529,69 @@ Example record response with logic (`ModuleController::mergeRecordData()`):
 
 When `trigger` is `false`, `logic` is an empty array. Fields hidden with `visible => false` are also returned in `update` with `null`.
 
+## Rule Order Matters
+
+Rules are evaluated in the order they appear in `logicdefs.php`, and `calculateLogic()` writes each
+rule's `update` result **onto the bean** before the next rule is evaluated. A later rule therefore
+sees the values produced by earlier ones.
+
+This matters whenever two rules can fire in the same request. The frontend batches changes (the
+record form throttles field changes for up to a second) and some components set several fields at
+once, so `triggerFields` from more than one rule can match a single `/Logic` call.
+
+The pattern to be careful about is two rules that derive one another's inputs. Example from
+`Modules/Meetings/logicdefs.php`, where duration anchors the start/end pair:
+
+```php
+return [
+    'rules' => [
+        // 1. end date changed -> re-measure the duration
+        'duration_follows_end_date' => [
+            'hooks' => [Hook::INIT, Hook::CHANGE],
+            'triggerFields' => ['date_end'],
+            'logic' => ['update' => fn($bean) => [...]],
+        ],
+        // 2. start date or duration changed -> move the end date
+        'end_date_follows_start_and_duration' => [
+            'hooks' => [Hook::INIT, Hook::CHANGE],
+            'triggerFields' => ['date_start', 'duration_hours', 'duration_minutes'],
+            'logic' => ['update' => fn($bean) => [...]],
+        ],
+    ],
+];
+```
+
+Both rules carry `Hook::INIT`, even though rule 2 recomputes the same end date already stored on
+the bean and visibly changes nothing on a normal load. `Hook::INIT` is still required: Vue's
+`useLogic()` only discovers a rule's `triggerFields` from the rules present in the initial payload
+(`getInitial()`). A rule missing `Hook::INIT` never registers client-side, so its `triggerFields`
+stay invisible to the frontend and its `Hook::CHANGE` branch is dead code — no matter how correct
+the PHP is in isolation.
+
+When both fire together, rule 1 first re-derives the duration from the new range, then rule 2 writes
+back the same end date — the result is idempotent. Swap the two and rule 2 overwrites the end date
+the user just set, using the stale duration.
+
+**Rule of thumb**: put the rule that *measures* before the rule that *applies*, and add a comment
+saying the order is deliberate — otherwise a future reordering silently breaks the form.
+
+### Non-vardef fields do not survive a round trip
+
+An `update` may return any key, but only fields present in the module's `field_defs` are written
+back onto the bean on the next request:
+
+```php
+// ModuleController::getRecordLogic()
+foreach ($attributes as $field => $value) {
+    if (isset($mint_bean->field_defs[$field]) && ...) {
+        $mint_bean->{$field} = $value;
+    }
+}
+```
+
+A rule that stores intermediate state in a virtual field and reads it back on the next change will
+therefore always see an empty value. Anchor cross-field logic on real vardef fields.
+
 ## Best Practices
 
 1. **Rule organization** - Give rules meaningful names as keys in the `rules` array

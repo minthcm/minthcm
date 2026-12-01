@@ -42,6 +42,7 @@ $viewdefs['Meetings'] = [
                             ['name', 'status'],
                             ['type', 'parent_name'],
                             ['date_start', 'date_end'],
+                            ['duration_hours', 'duration_minutes'],
                             ['assigned_user_name', 'location'],
                             ['description', 'repeat']
                         ],

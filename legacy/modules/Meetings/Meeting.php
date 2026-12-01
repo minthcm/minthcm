@@ -1105,8 +1105,12 @@ class Meeting extends SugarBean
             $end = $this->normalizeDate('date_end');
             if ($start && $end) {
                 $interval = $start->diff($end);
-                $this->duration = $interval->h . 'h ' . $interval->i . 'm';
-                $this->duration_hours = $interval->h;
+                // DateInterval::$h only counts hours within the day, so the days
+                // component has to be added back — otherwise a 26h meeting is stored
+                // as 2h and resets itself on save. #182162
+                $hours = ((int) $interval->days * 24) + $interval->h;
+                $this->duration = $hours . 'h ' . $interval->i . 'm';
+                $this->duration_hours = $hours;
                 $this->duration_minutes = $interval->i;
             }
         }
