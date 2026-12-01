@@ -286,12 +286,17 @@ class EntityCreatorDataGenerator
             return;
         }
 
-        // Flex-relate (parent_type/parent_id) relationship without a join table: generate it only when both
-        // modules declare a link field for it, otherwise mappedBy/inversedBy would point to a non-existent
-        // property (e.g. dozens of "<module>_alerts" relationships with no reverse link in Alerts).
+        // Flex-relate (parent_type/parent_id) relationship without a join table: the foreign key is a shared,
+        // polymorphic column on one of the entity tables, so a Doctrine association for it is only safe when:
+        // - both modules declare a link field for it, otherwise mappedBy/inversedBy would point to a non-existent
+        //   property (e.g. dozens of "<module>_alerts" relationships with no reverse link in Alerts);
+        // - the key column and the referenced key have compatible types. Doctrine hydrates every association
+        //   bound to the shared column regardless of the row's discriminator, so a target with an integer id
+        //   would cast every GUID stored in that column (e.g. Meetings.parent_id "764b3dbb-..." -> 764).
+        // Associations that pass both checks stay mapped (e.g. Kudos.reactions, Comments.reactions).
         if (!empty($relationshipDef['relationship_role_column'])
             && empty($relationshipDef['join_table'])
-            && empty($targetFieldName)
+            && (empty($targetFieldName) || !$this->hasCompatibleKeyTypes($relationshipDef))
         ) {
             $this->ensureTargetEntityCreated($target['module']);
             return;
@@ -354,6 +359,25 @@ class EntityCreatorDataGenerator
         return $module === $this->moduleName
             || ('Users' === $this->moduleName && 'Employees' === $module)
             || ('Employees' === $this->moduleName && 'Users' === $module);
+    }
+
+    /**
+     * Whether lhs_key and rhs_key of a relationship hold values of the same kind (GUID string vs integer).
+     * A key without a field definition is treated as a GUID ('id'), the default for MintHCM modules.
+     */
+    protected function hasCompatibleKeyTypes(array $relationshipDef): bool
+    {
+        return $this->getKeyTypeFamily($relationshipDef, 'lhs') === $this->getKeyTypeFamily($relationshipDef, 'rhs');
+    }
+
+    protected function getKeyTypeFamily(array $relationshipDef, string $side): string
+    {
+        $dictionary = EntityCreatorManager::$dictionary;
+        $module = $relationshipDef[$side . '_module'] ?? '';
+        $key = $relationshipDef[$side . '_key'] ?? '';
+        $type = $dictionary[$module]['fields'][$key]['type'] ?? 'id';
+
+        return in_array($type, ['int', 'integer', 'smallint', 'bigint', 'tinyint', 'long'], true) ? 'int' : 'string';
     }
 
     protected function ensureTargetEntityCreated(string $targetModule): void
