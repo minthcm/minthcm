@@ -1,6 +1,6 @@
 {$start_sectionmethods}
 {if $generate_custom_entity}
-    {if $isCustom}
+    {if !empty($isCustom)}
         {include file="$custom_entity_methods_tpl"}
     {else}
         {include file="$main_entity_methods_tpl"}

@@ -189,6 +189,8 @@ require_once 'include/entryPoint.php';  // Initializes legacy environment
 chdir('../api/');
 ```
 
+**PHP errors never reach the response.** Before loading the legacy environment, `index.php` (and `mcp/index.php`) sets `display_errors = 0` and defines `MINT_ERRORS_LOG_ONLY`. When `$sugar_config['stack_trace_errors']` is enabled, `legacy/include/utils.php` sees that constant and registers `StackTraceLogOnlyErrorHandler`, which writes the error and its stack trace to the log only, instead of the legacy `StackTraceErrorHandler`, which prints errors as HTML. Because this happens before `entryPoint.php` runs, warnings raised while it loads (modules, `retrieveSettings()`, `after_entry_point` hooks) are covered too. Look for warnings in the logs, not in the response body. Errors raised before `LoggerManager` is loaded go to the PHP error log (`error_log()`), and errors silenced in code (`@` operator, `error_reporting(0)`) are skipped by both handlers.
+
 ### SugarBean Methods
 
 Common methods available on legacy beans:

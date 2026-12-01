@@ -24,23 +24,36 @@ class EntityCreatorManager
         $GLOBALS['entityCreator'] = [];
         self::$errorShown = false;
 
-        self::loadDictionary();
-        foreach (self::$dictionary as $key => $module_vardefs) {
-            if (isset($module_vardefs['doctrineEntity'])) {
-                $GLOBALS['entityCreator']['CreatingEntities'][] = $key;
-                try {
-                    (new EntityCreator($key, $module_vardefs))->run();
-                    (new CustomEntityCreator($key, $module_vardefs))->run();
-                } catch (Throwable $e) {
-                    $msg = "EntityCreator: failed to create entity '{$key}': " . $e->getMessage();
-                    $GLOBALS['log']->fatal($msg);
-                    if (!self::$errorShown) {
-                        echo "EntityCreator: An error occurred while creating entities. Please check the admin logs.<br/>\n";
-                        self::$errorShown = true;
+        // Smarty fetch() captures the output buffer, so any error printed while
+        // rendering would end up in the generated entity code
+        set_error_handler([self::class, 'logError']);
+        try {
+            self::loadDictionary();
+            foreach (self::$dictionary as $key => $module_vardefs) {
+                if (isset($module_vardefs['doctrineEntity'])) {
+                    $GLOBALS['entityCreator']['CreatingEntities'][] = $key;
+                    try {
+                        (new EntityCreator($key, $module_vardefs))->run();
+                        (new CustomEntityCreator($key, $module_vardefs))->run();
+                    } catch (Throwable $e) {
+                        $msg = "EntityCreator: failed to create entity '{$key}': " . $e->getMessage();
+                        $GLOBALS['log']->fatal($msg);
+                        if (!self::$errorShown) {
+                            echo "EntityCreator: An error occurred while creating entities. Please check the admin logs.<br/>\n";
+                            self::$errorShown = true;
+                        }
                     }
                 }
             }
+        } finally {
+            restore_error_handler();
         }
+    }
+
+    public static function logError(int $errno, string $errstr, string $errfile, int $errline): bool
+    {
+        $GLOBALS['log']->warn("EntityCreator: {$errstr} in {$errfile} on line {$errline}");
+        return true;
     }
 
     protected static function loadDictionary(): void
@@ -57,7 +70,7 @@ class EntityCreatorManager
 
         foreach ($beanList as $module => $bean) {
             if ($module !== $bean) {
-                self::$dictionary[$module] = $dictionary[$bean];
+                self::$dictionary[$module] = $dictionary[$bean] ?? null;
                 unset(self::$dictionary[$bean]);
             }
 
