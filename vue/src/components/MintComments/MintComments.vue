@@ -59,13 +59,13 @@ store.fetchInitialData()
     width: 100%;
     height: 100%;
     z-index: 1000;
-    background: #0002;
+    background: rgba(var(--v-theme-on-surface), 0.12);
     display: flex;
     justify-content: center;
     align-items: center;
 
     &.mint-comments-overlay-initial {
-        background: #fff;
+        background: rgb(var(--v-theme-surface));
     }
 }
 

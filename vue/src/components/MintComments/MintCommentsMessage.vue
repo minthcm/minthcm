@@ -307,7 +307,7 @@ function handleReplyEditorClose(success = false) {
         padding-left: 1em;
         margin-left: 1em;
         margin-right: 1em;
-        background: rgba(0, 0, 0, 0.04);
+        background: rgba(var(--v-theme-on-surface), 0.06);
     }
     .mint-comments-message-content-user-highlight {
         cursor: pointer;
@@ -372,8 +372,8 @@ function handleReplyEditorClose(success = false) {
     cursor: pointer;
     > * {
         font-size: 32px;
-        background: #eee;
-        color: #444;
+        background: var(--mint-bg-surface-alt);
+        color: var(--mint-text);
         width: 48px;
         height: 48px;
         object-fit: cover;

@@ -64,7 +64,13 @@ export const useMintCommentsStore = defineStore('mint-comments', () => {
     })
 
     async function fetchInitialData() {
-        if (!recordId.value) return
+        if (!recordId.value) {
+            isInitialLoading.value = false
+            return
+        }
+        // The store is a singleton: drop the previous record's state before loading this one.
+        isInitialLoading.value = true
+        comments.value = []
         const response = await mintApi.get<InitialResponse>(
             `comments/${route.params.module}/${recordId.value}/init`,
         )
