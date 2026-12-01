@@ -276,6 +276,39 @@ public function __construct()
 }
 ```
 
+#### Flex-Relate (Polymorphic) Relationships
+
+SugarCRM's flex-relate mechanism — the standard "Activities" pattern shared by Meetings, Calls,
+Notes, Tasks, Emails and similar modules — lets a relationship's target module vary per row,
+selected by a discriminator column (`relationship_role_column`, e.g. `parent_type`/`parent_id`).
+A single Doctrine association is always tied to one target entity class, and Doctrine hydrates
+**every** mapping tied to a given column regardless of the row's actual discriminator value.
+
+For a relationship that carries `relationship_role_column` and has no `join_table` (the
+discriminated foreign key is a column on one of the two entity tables, e.g. `Meetings.parent_id`),
+`EntityCreatorDataGenerator::createRelationshipField()` generates an association only when
+**both** are true:
+- both modules declare a `link` field for the relationship — otherwise `mappedBy`/`inversedBy`
+  would point to a non-existent property;
+- `lhs_key` and `rhs_key` hold values of the same kind (GUID string vs integer). A target module
+  with an `int` id would make hydration cast every GUID stored in the shared column
+  (`"764b3dbb-..."` → `764`). A key without a field definition is treated as a GUID.
+
+Associations that pass both checks stay mapped and can be used in Doctrine queries
+(e.g. `Kudos.reactions`, `Comments.reactions`). For the skipped ones the scalar column
+(e.g. `parent_id`) is still generated as a plain `@ORM\Column` field, and the relationship remains
+reachable via the legacy bean (`load_relationship()`). The polymorphic `parent` field itself is
+resolved by `MintEntitySerializer::getParentNameFieldValue()`. The target module's entity is
+generated in both cases.
+
+Role-restricted **many-to-many** relationships (e.g. `{module}_email_addresses_primary`,
+`securitygroups_{module}`) also carry a role column, but the discriminated key lives in the join
+table, not on either entity's own table — so they are unaffected by the corruption above and are
+still generated as normal `@ORM\ManyToMany` associations. This is a pre-existing limitation, not
+addressed here: Doctrine has no way to apply the relationship's `relationship_role_column_value`
+filter, so these collections return **all** related rows regardless of role — don't rely on them
+for a filtered read (e.g. "only primary email addresses"); query the join table directly instead.
+
 ### Entity Methods
 
 Hand-written helper methods must not be added to generated entity files (they are git-ignored and regenerated). Put them in an [Entity Trait](#entity-traits) declared in vardefs, e.g. `PersonTrait`:
