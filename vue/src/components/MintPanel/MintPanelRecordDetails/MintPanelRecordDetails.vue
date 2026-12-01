@@ -354,15 +354,19 @@ const edit = () => {
     replaceViewPath('DetailView', 'EditView')
 }
 
-const cancel = () => {
+const cancel = async () => {
+    if (store.hasUnsavedChanges && !(await store.confirmDiscardEdits())) {
+        return
+    }
     if (store.bean.isNew) {
+        // Restored before goBack() navigates, otherwise the router guard asks a second time about changes
+        // the user has just agreed to lose. The view is left alone: the record is gone a moment later, and
+        // switching it to detail mode would show one frame of a record that was never created.
+        store.bean.restore()
+        store.captureBaseline()
         return goBack()
     }
-    store.bean.restore()
-    store.view = 'detail'
-    store.editCycles = false
-    store.inlineEditField = ''
-    store.inlineEditFieldSaving = ''
+    store.discardEdits()
     replaceViewPath('EditView', 'DetailView')
 }
 
@@ -375,12 +379,21 @@ const save = async (force = false) => {
         store.inlineEditFieldSaving = prevInlineEditField
     }
     store.inlineEditField = ''
-    const response = await store.bean.save(force, {
-        editCycles: store.editCycles,
-        onCyclicComplete: () => {
-            store.hasCyclicRecords = true
-        },
-    })
+    // Marked before the request: creating a record navigates from inside useBean.save(), and that
+    // navigation must not be mistaken for the user walking away from an unsaved form.
+    store.beginSave()
+    let response
+    try {
+        response = await store.bean.save(force, {
+            editCycles: store.editCycles,
+            onCyclicComplete: () => {
+                store.hasCyclicRecords = true
+            },
+        })
+    } finally {
+        // Never leave the save bracket open: a still-open bracket would mute the warning for good.
+        store.endSave(!!response?.status)
+    }
     if (response.status) {
         store.view = 'detail'
         store.editCycles = false

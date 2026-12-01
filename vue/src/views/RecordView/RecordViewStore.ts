@@ -7,6 +7,7 @@ import { useBean } from '@/composables/useBean'
 import { useACL } from '@/composables/useACL'
 import { useBackendStore } from '@/store/backend'
 import { useLocalStorageStore } from '@/store/localStorage'
+import { useUnsavedChangesTracker } from '@/composables/useUnsavedChangesTracker'
 import { MintInlineButton } from '@/components/MintPanel/MintPanelSubpanels/MintSubpanelsInlineButtons.vue'
 
 interface Panel {
@@ -67,6 +68,7 @@ export const useRecordViewStore = defineStore('recordview', () => {
     })
 
     const bean = ref<ReturnType<typeof useBean>>(useBean(module.value, recordId.value))
+    const unsavedChanges = useUnsavedChangesTracker(bean)
 
     function resetBean() {
         abortSubpanelsFetch()
@@ -79,6 +81,7 @@ export const useRecordViewStore = defineStore('recordview', () => {
         subpanelsFullyLoaded.value = {}
         subpanelsLoading.value = {}
         subpanelsInitialFetch.value = {}
+        unsavedChanges.reset()
     }
 
     const view = ref<'detail' | 'edit' | 'list'>('detail')
@@ -370,6 +373,20 @@ export const useRecordViewStore = defineStore('recordview', () => {
         bean.value.updateFields(updatedValues)
     }
 
+    /**
+     * Drops the changes the user entered but never saved and returns the record to detail mode.
+     * Called both by the Cancel button and by the guard that intercepts leaving a dirty form.
+     */
+    function discardEdits() {
+        bean.value.restore()
+        view.value = 'detail'
+        editCycles.value = false
+        inlineEditField.value = ''
+        inlineEditFieldSaving.value = ''
+        // The form now holds the saved values again, so they become the baseline.
+        unsavedChanges.captureBaseline()
+    }
+
     const sidepanelWidgets = computed<string[]>(() => {
         if (defs.value && !Array.isArray(defs.value) && Array.isArray(defs.value.sidepanel)) {
             return defs.value.sidepanel
@@ -388,6 +405,13 @@ export const useRecordViewStore = defineStore('recordview', () => {
         inlineEditFieldSaving,
         bean,
         resetBean,
+        discardEdits,
+        hasUnsavedChanges: unsavedChanges.hasUnsavedChanges,
+        confirmDiscardEdits: unsavedChanges.confirmDiscard,
+        captureBaseline: unsavedChanges.captureBaseline,
+        beginSave: unsavedChanges.beginSave,
+        endSave: unsavedChanges.endSave,
+        resetUnsavedChanges: unsavedChanges.reset,
         panels,
         subpanels,
         fetchSubpanelsData,

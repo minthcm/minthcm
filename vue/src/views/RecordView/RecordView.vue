@@ -66,6 +66,7 @@ import { useRouter } from 'vue-router'
 import { useACL, ACLView } from '@/composables/useACL'
 import { mintApi } from '@/api/api'
 import { decodeHtmlEntities } from '@/utils/html'
+import { useUnloadWarning } from '@/composables/useUnloadWarning'
 
 const SIDEPANEL_WIDTH_KEY = 'mint-sidepanel-width'
 const SIDEPANEL_COLLAPSED_KEY = 'mint-sidepanel-collapsed'
@@ -121,6 +122,9 @@ function onResizeEnd() {
 onUnmounted(() => {
     document.removeEventListener('mousemove', onResizeMove)
     document.removeEventListener('mouseup', onResizeEnd)
+    // The store is a singleton, so drop the tracker's own state (save bracket, post-save baseline) with
+    // the form. The bean's dirty fields are not touched here — the next mounted form replaces the bean.
+    store.resetUnsavedChanges()
 })
 
 const store = useRecordViewStore()
@@ -131,6 +135,8 @@ const router = useRouter()
 
 store.resetBean()
 const trackerAbortController = new AbortController()
+
+useUnloadWarning(() => store.hasUnsavedChanges)
 
 onMounted(async () => {
     const savedWidth = localStorage.getItem(SIDEPANEL_WIDTH_KEY)
@@ -197,6 +203,10 @@ onMounted(async () => {
             throw error
         }
     }
+
+    // Whatever the form holds now — loaded record, defaults, MintLogic INIT, query prefill, a duplicated
+    // record — is what "unchanged" means from here on.
+    store.captureBaseline()
 })
 
 onBeforeUnmount(() => {

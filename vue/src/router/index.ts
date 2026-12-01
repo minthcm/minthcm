@@ -7,6 +7,7 @@ import { useRecordViewStore } from '@/views/RecordView/RecordViewStore'
 import { useACL } from '@/composables/useACL'
 import { useStatusBoxesStore } from '@/store/statusBoxes'
 import { useReturnLocationStore } from '@/store/returnLocation'
+import { unsavedChangesGuard } from './guards/unsavedChangesGuard'
 
 const router = createRouter({
     history: createWebHashHistory(window.location.pathname),
@@ -148,10 +149,15 @@ function checkPermissions(to: RouteLocationNormalized): boolean | void {
 //     }
 // })
 
+// Registered after the guard above on purpose: a navigation that guard rejects outright (no ACL for the
+// target) must not cost the user their changes, and a navigation it answers with a redirect restarts the
+// chain, so the question is asked once — for the target the user actually reaches.
+router.beforeEach(unsavedChangesGuard)
+
 router.afterEach(async (to, from) => {
     const languages = useLanguagesStore()
     const backend = useBackendStore()
-    const regex = /\/modules\/([^\/?]+)/
+    const regex = /\/modules\/([^/?]+)/
     const match = to.fullPath.match(regex)
     const module = match ? match[1] : ''
     const recordViewStore = useRecordViewStore()
