@@ -55,12 +55,29 @@ if ( !isset($_REQUEST['module_name']) || $_REQUEST['module_name'] == '' ) {
    echo "No module name provided!";
    exit;
 }
+// Mint start #201176
+// Both values come straight from the request and are used to build a path / load a record:
+// accept plain strings only (template[]=... would otherwise raise warnings on concatenation).
+if ( !is_string($_REQUEST['template']) || !is_string($_REQUEST['module_name']) ) {
+   die('Invalid request');
+}
+// Mint end #201176
 
 require_once('include/utils/db_utils.php');
-require_once('include/tcpdf/gen_preview.php');
+// Mint start #201176
+// include/tcpdf/gen_preview.php was removed with the SuiteCRM 7.13.4 upgrade (#121268) and nothing here uses it:
+// TemplateEngine::getPDFHeader() loads TCPDF itself. Requiring the missing file made every preview fail.
+// require_once('include/tcpdf/gen_preview.php');
+// Mint end #201176
 
 global $beanList, $beanFiles, $focus, $pdftemplate, $app_strings, $timedate, $app_list_strings, $sugar_config;
 require_once 'modules/KReports/Plugins/Integration/kpdfexport/templates_engine.php';
+// Mint start #201176
+// The preview is a KTemplates action: require the same view access as the KTemplates detail view.
+if ( !ACLController::checkAccess('KTemplates', 'view', true) ) {
+   sugar_die($app_strings['ERROR_NO_RECORD']);
+}
+// Mint end #201176
 $templateDir = 'modules/KReports/Plugins/Integration/kpdfexport/templates/';
 $templatePath = $templateDir . $_REQUEST['template'] . '.html';
 // Confine the request-controlled template name to the templates directory,
@@ -75,9 +92,21 @@ $file = file_get_contents($resolvedTemplate);
 $tempEngine = new TemplateEngine($file);
 $focus = new KReport();
 $focus = $focus->retrieve($_REQUEST['module_name']);
-if ( $focus ) {
-   $field_array = $tempEngine->getFieldArray($focus);
+// Mint start #201176
+// module_name is the id of the KReport the template is bound to (KTemplates.relatedmodule):
+// the report has to exist and the user has to be allowed to view it.
+if ( empty($focus->id) || !$focus->ACLAccess('view') ) {
+   sugar_die($app_strings['ERROR_NO_RECORD']);
 }
+$field_array = $tempEngine->getFieldArray($focus);
+// HTML preview of the template source (KTemplates detail view, "Switch to HTML"). It used to load the
+// template file directly over HTTP, which bypassed the access checks above; direct access is now denied.
+if ( isset($_REQUEST['format']) && 'html' === $_REQUEST['format'] ) {
+   header('Content-Type: text/html; charset=UTF-8');
+   echo $file;
+   sugar_cleanup(true);
+}
+// Mint end #201176
 
 $pdf = $tempEngine->getPDFHeader();
 $html = $tempEngine->getPreview($field_array['fieldArray']);
@@ -85,12 +114,9 @@ $pdf->AddPage('P', 'A4');
 $pdf->writeHTML($html, true, false, true, false, '');
 $pdf->Output();
 
-function check_record($id, &$f) {
-
-   $result = $f->retrieve($id);
-   if ( $result == null || !$f->ACLAccess('', $f->isOwner($current_user->id)) ) {
-      sugar_die($app_strings['ERROR_NO_RECORD']);
-   }
-}
+// Mint start #201176
+// check_record() removed: it was never called and could not work (no `global $current_user, $app_strings`).
+// Access is enforced above with ACLController::checkAccess() and $focus->ACLAccess().
+// Mint end #201176
 
 ?>

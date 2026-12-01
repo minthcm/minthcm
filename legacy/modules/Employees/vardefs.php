@@ -204,6 +204,7 @@ $dictionary["Employee"]["fields"]["securitygroups_managers"] = array(
     'bean_name' => 'SecurityGroup',
     'vname' => 'LBL_SECURITYGROUPS_MANAGERS',
     'side' => 'right',
+    'api-related-acl' => true,
 );
 
 $dictionary["Employee"]["fields"]["securitygroups_employees"] = array(
@@ -215,6 +216,7 @@ $dictionary["Employee"]["fields"]["securitygroups_employees"] = array(
     'bean_name' => 'SecurityGroup',
     'vname' => 'LBL_SECURITYGROUPS_EMPLOYEES',
     'id_name' => 'securitygroup_id',
+    'api-related-acl' => true,
 );
 $dictionary["Employee"]["fields"]["securitygroup_name"] = array(
     'name' => 'securitygroup_name',
@@ -235,6 +237,7 @@ $dictionary["Employee"]["fields"]["securitygroup_id"] = array(
     'vname' => 'LBL_SECURITYGROUP_ID',
     'dbType' => 'id',
     'join_name' => 'securitygroups_employees',
+    'api-related-acl' => true,
 );
 $dictionary["Employee"]["fields"]["certificates"] = array(
     'name' => 'certificates',
@@ -371,6 +374,7 @@ $dictionary["Employee"]["fields"]["SecurityGroups"] = array(
     'module' => 'SecurityGroups',
     'bean_name' => 'SecurityGroup',
     'vname' => 'LBL_SECURITYGROUPS',
+    'api-related-acl' => true,
 );
 $dictionary["Employee"]['full_text_search_meta_field'] = 'position_name';
 $dictionary["Employee"]['search_boost'] = 1.5;

@@ -5,10 +5,15 @@ if(!is_writable('index.php')){
 }
 
 if(!file_exists('.htaccess')) {
-  $htaccess_body = "<IfModule mod_rewrite.c>
-  Options +SymLinksIfOwnerMatch
+  require_once 'legacy/MintCLI/vendor/autoload.php';
+  $security_rules = new MintHCM\MintCLI\Htaccess\HtaccessSecurityRules();
+  $htaccess_body = MintHCM\MintCLI\Htaccess\HtaccessSecurityRules::BLOCK_COMMENT . "\n"
+    . implode("\n", $security_rules->getBasePathIndependentRules()) . "\n\n"
+    . "<IfModule mod_rewrite.c>
+  Options +SymLinksIfOwnerMatch -Indexes
   RewriteEngine On
 
+  " . implode("\n  ", $security_rules->getPreInstallRewriteRules()) . "
   RewriteRule ^api/(.*?)$ install/index.php [L]
 
   RewriteRule ^assets/(.*?)$ vue/dist/assets/$1 [L]

@@ -1122,7 +1122,7 @@ When the user clicks "Duplicate", they'll be redirected to the EditView with:
 
 Named actions in `src/business/BeanActions/Actions/`:
 
-- `Audit` - View audit trail
+- `Audit` - View the change log of the record in a popup (`MintPopupAudit`); available with `view` access, hidden in modules with auditing disabled (`audited: false` in module data). Data: `GET api/{Module}/{id}/audit` — see [Audit (Change Log)](../../api/documentation/23-audit.md)
 - `Delete` - Delete the record
 - `Duplicate` - Create a copy (supports `skipFields` option)
 - `DuplicateMeetings` - Duplicate for Meetings
@@ -1132,6 +1132,10 @@ Named actions in `src/business/BeanActions/Actions/`:
 - `PublishNews`, `ArchiveNews` - News
 
 Editing is not an action: the record view has its own edit mode.
+
+#### Audit popup
+
+The `Audit` action opens `src/components/MintPopups/MintPopupAudit.vue` through the popups store (not a new browser window). The table is server-driven: sorting by field / user / date and pagination (`list_max_entries_per_subpanel` entries per page) re-request the endpoint; default order is newest first. Values are formatted like on the record by the field type's own formatter (`MintPopupAudit/formatAuditValue.ts` — enum labels, user date/time format, yes/no for booleans); names of related records come ready from the API. Modules still shown through `LegacyView` keep the legacy popup (`OpenRelatePopup.ts` lets the `Audit` popup through to legacy). Labels live in the `Audit` module language file (`legacy/modules/Audit/language/`).
 
 ### How Actions Work
 

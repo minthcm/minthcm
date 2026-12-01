@@ -49,6 +49,8 @@ namespace MintHCM\Lib\Search\Base;
 use Doctrine\DBAL\Connection;
 use MintHCM\Data\BeanFactory;
 use MintHCM\Lib\MintLogic\MintLogic;
+use MintHCM\Lib\Security\ApiFieldAccessPolicy;
+use MintHCM\Utils\CustomLoader;
 use MintHCM\Utils\LegacyConnector;
 
 abstract class SearchResult
@@ -57,6 +59,7 @@ abstract class SearchResult
     protected array $grouped_ids = [];
     protected ?array $beans = null;
     protected array $hits = [];
+    protected ?ApiFieldAccessPolicy $field_access_policy = null;
 
     protected bool $handle_acl = false;
     protected array $indice_module_map = [];
@@ -115,14 +118,20 @@ abstract class SearchResult
         return $beans;
     }
 
+    protected function getFieldAccessPolicy(): ApiFieldAccessPolicy
+    {
+        return $this->field_access_policy ??= CustomLoader::getObject(ApiFieldAccessPolicy::class);
+    }
+
     protected function mergeRecordData($bean)
     {
+        $policy = $this->getFieldAccessPolicy();
         return [
             'id' => $bean->id,
             'name' => $bean->name,
             'module' => $bean->module_name,
             'attributes' => [
-                ...$bean->toArray(),
+                ...$policy->filterReadableAttributes($bean->field_defs ?? [], $bean->toArray(), $policy->isCurrentUserAdmin()),
                 'is_favorite' => $bean->is_favorite ?? false,
             ],
             'acl_access' => [

@@ -45,21 +45,42 @@ if (!defined('sugarEntry') || !sugarEntry) {
  * "Supercharged by SuiteCRM" and "Reinvented by MintHCM".
  */
 
-    $field = $_REQUEST['field'];
-    $removeFile = "upload://{$_REQUEST[$field . '_record_id'] }_" . $field;
-    $bean = BeanFactory::getBean($_REQUEST['module'], $_REQUEST[$field . "_record_id"]);
+$field = $_REQUEST['field'] ?? '';
+$module = $_REQUEST['module'] ?? '';
+$recordId = $_REQUEST[$field . '_record_id'] ?? '';
 
-
-if(file_exists($removeFile)) {
-    if(!unlink($removeFile)) {
-        $GLOBALS['log']->error("*** Could not unlink() file: [ {$removeFile} ]");
-    }else{
-        $bean->$field = '';
-        $bean->save();
-        echo "true";
-    }
-} else {
-    $bean->$field = '';
-    $bean->save();
-    echo 'true';
+if (!is_string($field) || !is_string($module) || !is_string($recordId)
+    || $field === '' || $module === '' || $recordId === '') {
+    echo 'false';
+    return;
 }
+
+$bean = BeanFactory::getBean($module, $recordId);
+if (!($bean instanceof SugarBean) || empty($bean->id)) {
+    echo 'false';
+    return;
+}
+
+if (!$bean->ACLAccess('edit')) {
+    echo 'false';
+    return;
+}
+
+$allowedFieldTypes = ['image', 'file'];
+if (!in_array($bean->field_defs[$field]['type'] ?? null, $allowedFieldTypes, true)) {
+    echo 'false';
+    return;
+}
+
+// Path built from the retrieved bean id, never from raw request input.
+$removeFile = "upload://{$bean->id}_{$field}";
+
+if (file_exists($removeFile) && !unlink($removeFile)) {
+    $GLOBALS['log']->error("*** Could not unlink() file: [ {$removeFile} ]");
+    echo 'false';
+    return;
+}
+
+$bean->$field = '';
+$bean->save();
+echo 'true';

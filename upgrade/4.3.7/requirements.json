@@ -1,0 +1,22 @@
+{
+  "php": {
+    "min": "8.2",
+    "max": "8.2.99"
+  },
+  "mysql": {
+    "min": "8.0"
+  },
+  "elasticsearch": {
+    "min": "7.10",
+    "max": "7.16.99"
+  },
+  "node": {
+    "min": "24.22.1"
+  },
+  "disk_space_mb": 3072,
+  "from_versions": [
+    "4.3.5",
+    "4.3.6"
+  ],
+  "notes": "Before upgrading, ensure you have a FULL BACKUP of your database and files. Instances older than 4.3.5 must upgrade to 4.3.5 first. The upgrade adds missing web root security rules to the root .htaccess (backup: .htaccess.bak.<timestamp>); instances served by nginx must apply the equivalent rules manually (api/documentation/22-web-server-security.md). Rotating secrets that may have been publicly reachable before (database password, OAuth2 client secret, .env credentials) is recommended. Cyclic meetings, calls and work schedules shifted by a DST change are fixed in the database (followed by an Elasticsearch reindex when any record was changed) - resync the series listed by the upgrade with external calendars (Teams, Outlook, Google) if they are synchronised."
+}

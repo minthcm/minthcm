@@ -138,7 +138,7 @@ class InstallController
             $this->service->setMintInstallStatus(23, "Creating OAuth2 keys and Frontend client...");
             $installer->setupOAuth2();
 
-            $this->service->setMintInstallStatus(24, "Setting up htacess...");
+            $this->service->setMintInstallStatus(InstallService::LAST_INSTALL_STEP, "Setting up htacess...");
             $installer->setupHtaccess();
 
             return ["status" => 1, "message" => "Installation finished successfully."];

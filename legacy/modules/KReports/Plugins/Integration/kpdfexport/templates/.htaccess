@@ -1,0 +1,9 @@
+# Mint #201176: KTemplates are rendered through index.php?module=KTemplates&action=preview,
+# which checks access. Direct HTTP access to the stored template files is not allowed.
+<IfModule mod_authz_core.c>
+    Require all denied
+</IfModule>
+<IfModule !mod_authz_core.c>
+    Order allow,deny
+    Deny from all
+</IfModule>

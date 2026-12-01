@@ -3,6 +3,7 @@ TS-MIGRATION.md
 .vscode/settings.json
 .vscode/launch.json
 /.htaccess
+.htaccess.bak.*
 legacy/.htaccess
 legacy/upload/*
 !legacy/upload/index.html

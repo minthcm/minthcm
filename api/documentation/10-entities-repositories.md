@@ -714,6 +714,66 @@ This is the supported way to add mapped fields to an entity. A hand-written subc
 
 Dedicated repositories are selected by the `doctrineEntity.repository` vardefs key and must live in `MintHCM\Api\Repositories\` (`EntityCreator::REPOSITORY_FOLDER_PATH`). A subclass in `custom/app/Repositories/` is **not** picked up — neither Doctrine nor `MintRepositoryFactory` uses `CustomLoader`. For customizations, put query methods in a service class that receives `EntityManagerInterface` and builds queries with `$entityManager->getRepository('Module')->createQueryBuilder(...)`.
 
+## Field-level access in the API
+
+Vardefs flags decide which fields and relationships the generic module endpoints
+(`ModuleController`) may read and write. The rules live in
+`MintHCM\Lib\Security\ApiFieldAccessPolicy` (`lib/Security/ApiFieldAccessPolicy.php`).
+
+| Vardef flag | Applies to | Effect |
+|---|---|---|
+| `'sensitive' => true` | field | Never returned, never written by the API (e.g. `user_hash`, `app_tokens`) |
+| `'api-visible' => false` | field | Returned to administrators only, never written by the API (e.g. `is_admin`, `status`, `user_name`) |
+| `'api-related-acl' => true` | `link` field | Adding / removing a relationship additionally requires `edit` access to the **related** record |
+
+The legacy V8 API reads the same flags but hides both kinds from everyone. A secret must therefore
+carry `'sensitive' => true` — `'api-visible' => false` alone makes it readable to administrators
+through this API (core marks e.g. `OAuth2Clients.secret`, `OAuth2Tokens.access_token` as sensitive).
+
+Protected fields sent back unchanged (the frontend re-sends everything it received, including the
+permission fields an administrator can read) are dropped and logged at `debug` level; only an
+attempt to change one is logged at `security` level.
+
+**Write (`Create`, `Update`):** `record_data` keys are filtered before they reach the entity:
+- a field hidden by `sensitive` / `api-visible` is dropped — logged at `security` level when the
+  sent value differs from the stored one (e.g. `Users.is_admin` — administrators change it in the
+  legacy Users view),
+- a key without a field definition is dropped and logged at `debug` level.
+
+Dropped keys do not fail the request — the frontend sends back every attribute it received.
+The same filter applies to `update_fields` of `/{Module}/MassActions/Update`, which in addition
+accepts only fields flagged `'massupdate' => true` (the fields the list view offers; a `parent`
+field is accepted as its `type_name` / `id_name` pair, e.g. `parent_type` + `parent_id`). `id`,
+`deleted` and other unflagged fields are never mass-updated. A record whose fields are all dropped
+is not saved.
+
+The id of a `save: true` relate field whose link is flagged `api-related-acl` (e.g.
+`securitygroup_id`) changes a relationship — legacy `SugarBean::save()` links it on its own. Such a
+value is therefore checked as a relationship change before it is written (`Create`, `Update` and
+mass update, `MintHCM\Lib\Security\RelatedRecordAccess::filterRelatedAclIdChanges()`):
+- unchanged value (the frontend re-sends it on every save) — dropped, nothing to write,
+- changed value — kept only when the user can edit the previous related record (unless it was
+  empty) and the new one (unless it is cleared); otherwise dropped and logged at `security` level.
+
+**Read:** `sensitive` fields are removed for everyone; `'api-visible' => false` fields are removed
+for non-administrators (`ApiFieldAccessPolicy::isFieldReadable()`). This applies to
+`MintEntitySerializer` (every `getSerialized()` response), list / search results (`SearchResult`)
+and `related_records` / subpanel records returned by `ModuleController` — so e.g. the Users list
+columns `user_name`, `status`, `is_admin` are filled for administrators only.
+
+**Relationships:** for links flagged `api-related-acl`, `edit` access to the record being changed
+is not enough. Every related id in `links` (`beansToAdd` / `beansToRemove`), in a relate field with
+`save: true` (e.g. `securitygroup_id`) and in `/{Module}/Link|Unlink/{id}` is checked with
+`ACLAccess('edit')` on the related record (`RelatedRecordAccess`). Denied ids are skipped in
+`Update` / `Create` and answered with `403` by `Link` / `Unlink`. Core flags the permission links of `Users` and
+`Employees` (`aclroles`, `SecurityGroups`, `securitygroups_employees*`, `securitygroup_id`,
+`securitygroups_managers`).
+
+**Deployments:** mark client-specific sensitive fields with `'api-visible' => false` in custom
+vardefs (then Quick Repair). The policy is obtained through `CustomLoader::getObject()`, so a
+subclass `MintHCM\Custom\Lib\Security\ApiFieldAccessPolicy` replaces it. Composer has no PSR-4
+mapping for `MintHCM\Custom\Lib\`, so such a class must be made autoloadable by the deployment.
+
 ## Best Practices
 
 ### 1. Keep Entities Simple

@@ -153,6 +153,7 @@ $mod_strings = array(
     'LBL_LIST_STATUS' => 'Status',
     'LBL_LIST_DATE_MODIFIED' => 'Date Modified',
     'LBL_LIST_DUE_DATE' => 'Due Date',
+    'LBL_CANDIDATURES' => 'Candidatures',
     'LBL_CANDIDATES' => 'Candidates',
     'LBL_RESERVATIONS' => 'Reservations',
     'LBL_RESOURCES' => 'Resources',

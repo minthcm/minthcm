@@ -704,6 +704,7 @@ $dictionary['User'] = array(
             'source' => 'non-db',
             'side' => 'right',
             'vname' => 'LBL_ROLES',
+            'api-related-acl' => true,
         ),
         'is_group' => array(
             'name' => 'is_group',
@@ -842,6 +843,7 @@ $dictionary['User'] = array(
             'module' => 'SecurityGroups',
             'bean_name' => 'SecurityGroup',
             'vname' => 'LBL_SECURITYGROUPS',
+            'api-related-acl' => true,
         ),
         'securitygroup_noninher_fields' => array(
             'name' => 'securitygroup_noninher_fields',
@@ -979,6 +981,7 @@ $dictionary['User'] = array(
             'bean_name' => 'SecurityGroup',
             'vname' => 'LBL_SECURITYGROUPS_EMPLOYEES',
             'id_name' => 'securitygroup_id',
+            'api-related-acl' => true,
         ),
         "securitygroup_name" => array(
             'name' => 'securitygroup_name',
@@ -1000,6 +1003,7 @@ $dictionary['User'] = array(
             'vname' => 'LBL_SECURITYGROUP_ID',
             'dbType' => 'id',
             'join_name' => 'securitygroups_employees_link',
+            'api-related-acl' => true,
         ),
         "ideas" => array(
             'name' => 'ideas',

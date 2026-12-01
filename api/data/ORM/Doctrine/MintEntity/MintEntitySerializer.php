@@ -7,6 +7,8 @@ use Doctrine\ORM\EntityManagerInterface;
 use MintHCM\Data\MintBean;
 use MintHCM\Data\ORM\Doctrine\MintRepository\MintEntityRepository;
 use MintHCM\Data\ORM\Doctrine\MintTypes\MintTypeManager;
+use MintHCM\Lib\Security\ApiFieldAccessPolicy;
+use MintHCM\Utils\CustomLoader;
 
 class MintEntitySerializer
 {
@@ -38,7 +40,13 @@ class MintEntitySerializer
             throw new \RuntimeException('Legacy bean is not available for entity ' . get_class($entity));
         }
 
+        $field_access_policy = CustomLoader::getObject(ApiFieldAccessPolicy::class);
+        $is_admin = $field_access_policy->isCurrentUserAdmin();
         foreach ($legacy_bean->field_defs as $field_name => $field_def) {
+            // 'sensitive' — never returned; 'api-visible' => false — returned to administrators only.
+            if (!$field_access_policy->isFieldReadable($field_def, $is_admin)) {
+                continue;
+            }
             $is_entity_property = property_exists($entity, $field_name);
             $is_custom_property = $entity->hasCustomEntity() && property_exists($entity->custom_entity, $field_name);
             

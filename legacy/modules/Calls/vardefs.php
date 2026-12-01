@@ -513,6 +513,16 @@ $dictionary['Call'] = array(
          'bean_name' => 'Calls_Reschedule',
          'source' => 'non-db',
       ),
+      'candidatures' => array(
+         'name' => 'candidatures',
+         'type' => 'link',
+         'relationship' => 'candidatures_calls',
+         'source' => 'non-db',
+         'module' => 'Candidatures',
+         'bean_name' => 'Candidatures',
+         'link_type' => 'one',
+         'vname' => 'LBL_CANDIDATURES',
+      ),
       'candidates' => array(
          'name' => 'candidates',
          'type' => 'link',

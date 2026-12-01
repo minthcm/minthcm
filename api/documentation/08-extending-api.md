@@ -401,6 +401,11 @@ $routes = [
 
 For global routes do the same in `custom/app/Routes/routes/` with the key from `app/Routes/routes/*.php`.
 
+> When overriding `ModuleController::create()`, `update()`, `handleLinks()`, `link()` or
+> `unlink()`, call `parent::` instead of copying the method body — the core implementation
+> enforces field- and link-level access rules (see
+> [Field-level access in the API](10-entities-repositories.md#field-level-access-in-the-api)).
+
 ### Example: Extending ApiManager
 
 `ApiManager` is created through `CustomLoader`, so a subclass in `custom/app/ApiManager.php` is picked up automatically — see [Creating Custom Middlewares](#creating-custom-middlewares).

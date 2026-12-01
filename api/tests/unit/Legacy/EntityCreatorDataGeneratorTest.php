@@ -216,4 +216,42 @@ final class EntityCreatorDataGeneratorTest extends TestCase
         }
         return null;
     }
+
+    // #201048: integer primary keys are mapped with the string "id" type
+    public function testIntegerPrimaryKeyIsMappedAsStringId(): void
+    {
+        $field = $this->getFieldData('id', ['name' => 'id', 'type' => 'int']);
+
+        self::assertSame('type="id"', $field['columnAttributes']);
+        self::assertTrue($field['isId']);
+        self::assertArrayNotHasKey('CustomIdGenerator', $field);
+    }
+
+    public function testUuidPrimaryKeyKeepsUuidGenerator(): void
+    {
+        $field = $this->getFieldData('id', ['name' => 'id', 'type' => 'id']);
+
+        self::assertSame('type="id", length="36"', $field['columnAttributes']);
+        self::assertTrue($field['isId']);
+        self::assertSame('class=UuidGenerator::class', $field['CustomIdGenerator']);
+    }
+
+    public function testIntegerFieldOtherThanPrimaryKeyStaysInteger(): void
+    {
+        $field = $this->getFieldData('redmine_id', ['name' => 'redmine_id', 'type' => 'int']);
+
+        self::assertSame('type="integer"', $field['columnAttributes']);
+        self::assertFalse($field['isId']);
+    }
+
+    private function getFieldData(string $fieldName, array $fieldDef): array
+    {
+        $reflection = new \ReflectionClass(\EntityCreatorDataGenerator::class);
+        // the constructor builds the whole entity from the dictionary; only the field mapping is tested here
+        $generator = $reflection->newInstanceWithoutConstructor();
+        $method = $reflection->getMethod('getFieldData');
+        $method->setAccessible(true);
+
+        return $method->invoke($generator, $fieldName, $fieldDef);
+    }
 }

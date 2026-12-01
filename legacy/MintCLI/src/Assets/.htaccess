@@ -3,13 +3,14 @@ DirectoryIndex vue/dist/index.html
     Require all denied
 </FilesMatch>
 
+# __MINTHCM_SECURITY_RULES__
+
 <IfModule mod_rewrite.c>
     Options +SymLinksIfOwnerMatch
     RewriteEngine On
     RewriteBase __BASE_PATH__
 
     RewriteRule ^assets/(.*?)$ vue/dist/assets/$1 [L]
-    RewriteRule ^(\.claude|\.ai)(/.*)?$ - [F,L]
     RewriteRule ^legacy/(.*?)$ legacy/index.php/$1 [L]
     RewriteRule ^api/(.*?)$ api/index.php [L]
     RewriteRule ^mcp/?$ mcp/index.php [L,QSA]

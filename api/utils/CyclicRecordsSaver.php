@@ -1,8 +1,8 @@
 <?php
 namespace MintHCM\Utils;
 
-use DateInterval;
 use DateTime;
+use DateTimeZone;
 use MintHCM\Data\BeanFactory;
 use MintHCM\Data\MintBean;
 use MintHCM\Data\TimeDate;
@@ -23,15 +23,7 @@ class CyclicRecordsSaver
         'custom',
     ];
 
-    const ALLOWED_WEEK_DAYS = [
-        1 => 'Sunday',
-        2 => 'Monday',
-        3 => 'Tuesday',
-        4 => 'Wednesday',
-        5 => 'Thursday',
-        6 => 'Friday',
-        7 => 'Saturday',
-    ];
+    const ALLOWED_WEEK_DAYS = CyclicDatesCalculator::ALLOWED_WEEK_DAYS;
 
     protected const SKIP_FIELDS = [
         'id',
@@ -44,6 +36,9 @@ class CyclicRecordsSaver
      * Fields that must not be overwritten when propagating parent changes to
      * cyclic children. date_start / date_end belong to each child independently;
      * repeat_* fields carry the original rules and should not be touched.
+     * status is tracked per occurrence (closing the parent must not close the
+     * whole series), and the external/sync fields identify a single occurrence
+     * in external systems (Teams, Outlook, Google Calendar).
      */
     const UPDATE_SKIP_FIELDS = [
         'id',
@@ -58,6 +53,13 @@ class CyclicRecordsSaver
         'repeat_dow',
         'repeat_until',
         'repeat_count',
+        'status',
+        'external_id',
+        'join_url',
+        'outlook_id',
+        'gsync_id',
+        'gsync_lastsync',
+        'email_reminder_sent',
     ];
 
     const RELATIONSHIP_LINKS_TO_COPY = [
@@ -105,22 +107,15 @@ class CyclicRecordsSaver
         $this->validate();
         // Bean datetime values are in user-local format after SugarCRM's retrieve() conversion.
         // Use timedate->to_db() to get the actual UTC strings before parsing with DateTime.
-        $date_start_object = new DateTime($this->timedate->to_db($this->bean->date_start));
-        $date_end_object = new DateTime($this->timedate->to_db($this->bean->date_end));
-        $dates_diff = $date_start_object->diff($date_end_object);
-        $next_start_date_objects = $this->calculateStartDates(clone $date_start_object);
+        $date_start_object = $this->getDbDateTime($this->bean->date_start);
+        $duration = $this->getDurationInSeconds();
+        $next_start_date_objects = $this->createDatesCalculator()->calculateStartDates($date_start_object);
         if (count($next_start_date_objects) > static::REPEAT_LIMIT) {
             $next_start_date_objects = array_slice($next_start_date_objects, 0, static::REPEAT_LIMIT);
         }
         $records = [];
         foreach ($next_start_date_objects as $next_start_date_object) {
-            $next_start_date_object->setTime(
-                $date_start_object->format('H'),
-                $date_start_object->format('i'),
-                $date_start_object->format('s'),
-            );
-            $next_end_date_object = clone $next_start_date_object;
-            $next_end_date_object->add($dates_diff);
+            $next_end_date_object = $this->addSeconds($next_start_date_object, $duration);
             $records[] = [
                 'date_start' => $next_start_date_object->format('Y-m-d H:i:s'),
                 'date_end'   => $next_end_date_object->format('Y-m-d H:i:s'),
@@ -212,9 +207,10 @@ class CyclicRecordsSaver
     public function updateFromPlan(array $ids): int
     {
         $updated = 0;
-        $parent_date_start = new DateTime($this->timedate->to_db($this->bean->date_start));
-        $parent_date_end = new DateTime($this->timedate->to_db($this->bean->date_end));
-        $parent_duration = $parent_date_start->diff($parent_date_end);
+        $time_zone = $this->getUserTimeZone();
+        $parent_date_start = $this->getDbDateTime($this->bean->date_start);
+        $parent_local_date_start = (clone $parent_date_start)->setTimezone($time_zone);
+        $parent_duration = $this->getDurationInSeconds();
         $parent_related_ids = $this->getRelatedIds();
 
         $child_beans = [];
@@ -236,14 +232,7 @@ class CyclicRecordsSaver
         // Recompute the whole occurrence sequence from the parent's new
         // date_start/repeat_* rules, the same way plan() does for creation,
         // instead of patching only the time-of-day onto each child's stale date.
-        $next_start_date_objects = $this->calculateStartDates(clone $parent_date_start);
-        foreach ($next_start_date_objects as $next_start_date_object) {
-            $next_start_date_object->setTime(
-                (int) $parent_date_start->format('H'),
-                (int) $parent_date_start->format('i'),
-                (int) $parent_date_start->format('s'),
-            );
-        }
+        $next_start_date_objects = $this->createDatesCalculator($time_zone)->calculateStartDates($parent_date_start);
 
         foreach ($child_beans as $index => $child_bean) {
             $child_id = $child_bean->id;
@@ -261,16 +250,17 @@ class CyclicRecordsSaver
             } else {
                 // Fewer occurrences than before (e.g. repeat_count was lowered):
                 // no recalculated date exists for this child, so only shift its
-                // time-of-day to avoid leaving it on a nonsensical date.
-                $child_start = new DateTime($this->timedate->to_db($child_bean->date_start));
-                $child_start->setTime(
-                    (int) $parent_date_start->format('H'),
-                    (int) $parent_date_start->format('i'),
-                    (int) $parent_date_start->format('s'),
-                );
+                // local time-of-day to avoid leaving it on a nonsensical date.
+                $child_start = $this->getDbDateTime($child_bean->date_start)
+                    ->setTimezone($time_zone)
+                    ->setTime(
+                        (int) $parent_local_date_start->format('H'),
+                        (int) $parent_local_date_start->format('i'),
+                        (int) $parent_local_date_start->format('s'),
+                    )
+                    ->setTimezone(new DateTimeZone('UTC'));
             }
-            $child_end = clone $child_start;
-            $child_end->add($parent_duration);
+            $child_end = $this->addSeconds($child_start, $parent_duration);
             // Store UTC strings directly; save() will not re-convert values matching the DB datetime pattern.
             $child_bean->date_start = $child_start->format('Y-m-d H:i:s');
             $child_bean->date_end = $child_end->format('Y-m-d H:i:s');
@@ -396,280 +386,52 @@ class CyclicRecordsSaver
         $this->copyRelationshipFields($new_bean, $related_ids);
     }
 
-    protected function calculateStartDates(DateTime $start_date_object): array
+    /**
+     * Occurrences are calculated on the local time of the user saving the series,
+     * so they keep the same wall-clock time across DST changes.
+     */
+    protected function createDatesCalculator(?DateTimeZone $time_zone = null): CyclicDatesCalculator
     {
-        if (
-            $this->bean->repeat_type === 'every_weekday'
-            || (
-                $this->bean->repeat_type === 'custom'
-                && $this->bean->repeat_interval_unit === 'week'
-                && !empty($this->bean->repeat_dow)
-            )
-        ) {
-            return $this->calculateCustomStartDates($start_date_object);
-        }
-        return $this->calculateIntervalStartDates($start_date_object);
-    }
-
-    protected function calculateCustomStartDates(DateTime $start_date_object): array
-    {
-        if (!empty($this->bean->repeat_count)) {
-            return $this->calculateCustomStartDatesByCount(
-                $start_date_object,
-                (int) $this->bean->repeat_count
-            );
-        }
-        return $this->calculateCustomStartDatesByUntil(
-            $start_date_object,
-            $this->getRepeatUntilDateObject($start_date_object)
+        return new CyclicDatesCalculator(
+            (string) $this->bean->repeat_type,
+            $time_zone ?? $this->getUserTimeZone(),
+            (int) $this->bean->repeat_interval,
+            (string) $this->bean->repeat_interval_unit,
+            (string) $this->bean->repeat_dow,
+            (int) $this->bean->repeat_count,
+            (string) $this->bean->repeat_until,
         );
     }
 
-    protected function calculateIntervalStartDates(DateTime $start_date_object): array
+    protected function getUserTimeZone(): DateTimeZone
     {
-        if (!empty($this->bean->repeat_count)) {
-            return $this->calculateIntervalStartDatesByCount(
-                $start_date_object,
-                (int) $this->bean->repeat_count
-            );
+        $user_date_object = $this->timedate->fromUser($this->bean->date_start);
+        if ($user_date_object instanceof DateTime) {
+            return $user_date_object->getTimezone();
         }
-        return $this->calculateIntervalStartDatesByUntil(
-            $start_date_object,
-            $this->getRepeatUntilDateObject($start_date_object)
-        );
+        return $this->timedate->tzUser(new DateTime('now', new DateTimeZone('UTC')))->getTimezone();
     }
 
-    protected function calculateCustomStartDatesByCount(DateTime $start_date_object, int $count): array
+    /**
+     * Parse a bean datetime value (user format) into a UTC DateTime.
+     */
+    protected function getDbDateTime(string $date): DateTime
     {
-        $start_date_objects = [];
-        $date_interval = $this->getDateRepeatInterval();
-        $expected_days_of_week = $this->getRepeatDOWNames();
-        $count--;
-        $days_back = (int) $start_date_object->format('w');
-        $current_week_start_date_object = (clone $start_date_object)->modify("-{$days_back} days");
-        while ($count > 0) {
-            foreach ($expected_days_of_week as $day) {
-                $candidate_date_start_object = (clone $current_week_start_date_object)->modify($day);
-                if ($candidate_date_start_object <= $start_date_object) {
-                    continue;
-                }
-                $start_date_objects[] = $candidate_date_start_object;
-                $count--;
-                if ($count <= 0) {
-                    break 2;
-                }
-            }
-            $current_week_start_date_object = (clone $current_week_start_date_object)->add($date_interval);
-        }
-        return $start_date_objects;
+        return new DateTime($this->timedate->to_db($date), new DateTimeZone('UTC'));
     }
 
-    protected function calculateCustomStartDatesByUntil(DateTime $start_date_object, DateTime $until_date_object): array
+    /**
+     * Duration measured in seconds, so the occurrence lasts as long as the parent even across DST.
+     */
+    protected function getDurationInSeconds(): int
     {
-        $start_date_objects = [];
-        $date_interval = $this->getDateRepeatInterval();
-        $expected_days_of_week = $this->getRepeatDOWNames();
-        $days_back = (int) $start_date_object->format('w');
-        $current_week_start_date_object = (clone $start_date_object)->modify("-{$days_back} days");
-        while ($current_week_start_date_object <= $until_date_object) {
-            foreach ($expected_days_of_week as $day) {
-                $candidate_date_start_object = (clone $current_week_start_date_object)->modify($day);
-                if ($candidate_date_start_object <= $start_date_object) {
-                    continue;
-                }
-                if ($candidate_date_start_object > $until_date_object) {
-                    break 2;
-                }
-                $start_date_objects[] = $candidate_date_start_object;
-            }
-            $current_week_start_date_object = (clone $current_week_start_date_object)->add($date_interval);
-        }
-        return $start_date_objects;
+        return $this->getDbDateTime($this->bean->date_end)->getTimestamp()
+            - $this->getDbDateTime($this->bean->date_start)->getTimestamp();
     }
 
-    protected function calculateIntervalStartDatesByCount(DateTime $start_date_object, int $count): array
+    protected function addSeconds(DateTime $date_object, int $seconds): DateTime
     {
-        $start_date_objects = [];
-        $date_interval = $this->getDateRepeatInterval();
-        $count--;
-        $candidate_date_start_object = (clone $start_date_object)->add($date_interval);
-        while ($count > 0) {
-            $start_date_objects[] = $candidate_date_start_object;
-            $count--;
-            if ($count <= 0) {
-                break;
-            }
-            $candidate_date_start_object = (clone $candidate_date_start_object)->add($date_interval);
-        }
-        return $start_date_objects;
-    }
-
-    protected function calculateIntervalStartDatesByUntil(DateTime $start_date_object, DateTime $until_date_object): array
-    {
-        $start_date_objects = [];
-        $date_interval = $this->getDateRepeatInterval();
-        $candidate_date_start_object = (clone $start_date_object)->add($date_interval);
-        while ($candidate_date_start_object <= $until_date_object) {
-            $start_date_objects[] = $candidate_date_start_object;
-            $candidate_date_start_object = (clone $candidate_date_start_object)->add($date_interval);
-        }
-        return $start_date_objects;
-    }
-
-    protected function getRepeatDOWNames(): array
-    {
-        if ($this->bean->repeat_type === 'every_weekday') {
-            return ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'];
-        }
-        if ($this->bean->repeat_type === 'custom' && !empty($this->bean->repeat_dow)) {
-            $days_of_week_numbers = array_unique(str_split($this->bean->repeat_dow));
-            sort($days_of_week_numbers);
-            $days_of_week_names = [];
-            foreach ($days_of_week_numbers as $day_of_week_number) {
-                $days_of_week_names[] = static::ALLOWED_WEEK_DAYS[(int) $day_of_week_number];
-            }
-            return $days_of_week_names;
-        }
-        return [];
-    }
-
-    protected function getDateRepeatInterval(): ?DateInterval
-    {
-        $date_interval = new DateInterval("P1D");
-        switch ($this->bean->repeat_type) {
-            case 'daily':
-                $date_interval = new DateInterval("P1D");
-                break;
-            case 'every_weekday':
-            case 'weekly':
-                $date_interval = new DateInterval("P7D");
-                break;
-            case 'every_two_weeks':
-                $date_interval = new DateInterval("P14D");
-                break;
-            case 'monthly':
-                $date_interval = new DateInterval("P1M");
-                break;
-            case 'yearly':
-                $date_interval = new DateInterval("P1Y");
-                break;
-            case 'custom':
-                $date_interval = $this->getIntervalForCustom();
-                break;
-            default:
-                break;
-        }
-        return $date_interval;
-    }
-
-    protected function getRepeatUntilDateObject(DateTime $start_date_object): DateTime
-    {
-        $repeat_until_object = new DateTime($this->bean->repeat_until);
-        $repeat_until_object->setTime(
-            $start_date_object->format('H'),
-            $start_date_object->format('i'),
-            $start_date_object->format('s'),
-        );
-        return $repeat_until_object;
-    }
-
-    protected function getDatesByUntil(array &$dates, DateTime $current_date, DateInterval $interval, string $until, array $days_of_week): void
-    {
-        $until_date = new DateTime($until . ' 23:59:59');
-        if (!empty($days_of_week)) {
-            $this->addOnGivenDays($dates, $current_date, $days_of_week, null, $until_date);
-        }
-
-        $current_date->add($interval);
-    
-        while ($current_date <= $until_date) {
-            if (!empty($days_of_week)) {
-                $this->addOnGivenDays($dates, $current_date, $days_of_week, null, $until_date);
-                $current_date->add($interval);
-                continue;
-            }
-
-            $dates[] = $this->formatDateToDb($current_date);
-            $current_date->add($interval);
-        }
-    }
-    protected function getDatesByCount(array &$dates, DateTime $current_date, DateInterval $interval, int $count, array $days_of_week): void
-    {
-        if (!empty($days_of_week)) {
-            $this->addOnGivenDays($dates, $current_date, $days_of_week, $count);
-        }
-        
-        while (count($dates) < $count) {
-            $current_date->add($interval);
-            if (!empty($days_of_week)) {
-                $this->addOnGivenDays($dates, $current_date, $days_of_week, $count);
-                continue;
-            }
-
-            $dates[] = $this->formatDateToDb($current_date);
-        }
-    }
-
-    protected function addOnGivenDays(array &$dates, DateTime $current_date, array $days_of_week, ?int $count = null, ?DateTime $until = null): void
-    {
-        if (!empty($count)) {
-            $count_dates = [];
-            foreach ($days_of_week as $day) {
-                $date = $this->calculateDateByDay($current_date, $day);
-                if($this->formatDateToDb($date) !== $this->formatDateToDb($current_date)) {
-                    $count_dates[] = $this->formatDateToDb($date);
-                }
-            }
-
-            usort($count_dates, function($a, $b) {
-                return strtotime($a) <=> strtotime($b);
-            });
-
-            foreach($count_dates as $c_date) {
-                if (count($dates) < $count) {
-                    $dates[] = $c_date;
-                    continue;
-                }
-
-                break;
-            }
-        } else if (!empty($until)) {
-            foreach ($days_of_week as $day) {
-                $date = $this->calculateDateByDay($current_date, $day);
-                if ($date > $until) {
-                    continue;
-                }
-
-                if ($this->formatDateToDb($date) !== $this->formatDateToDb($current_date)) {
-                    $dates[] = $this->formatDateToDb($date);
-                }
-            }
-        }
-    }
-
-    protected function calculateDateByDay(DateTime $current_date, string $day): DateTime
-    {
-        global $app_list_strings;
-        $day_name = strtolower($app_list_strings['dom_cal_day_long'][$day]);
-        $date = clone $current_date;
-        $current_day_name = strtolower($date->format('l'));
-        if ($current_day_name === $day_name && $this->formatDateToDb($date) !== $this->bean->date_start) {
-            return $date;
-        }
-
-        $original_time = $date->format('H:i:s');
-        $date->modify("next $day_name");
-        $date->setTime(...explode(':', $original_time));
-
-        return $date;
-    }
-
-    protected function calculateEndDate(string $start_date, DateInterval $duration): string
-    {
-        $start_date_object = new DateTime($start_date);
-        $end_date_object = clone $start_date_object;
-        $end_date_object->add($duration);
-        return $this->formatDateToDb($end_date_object);
+        return (clone $date_object)->setTimestamp($date_object->getTimestamp() + $seconds);
     }
 
     protected function copyRelationshipFields(MintBean $new_bean, array $related_ids = []): void
@@ -715,33 +477,5 @@ class CyclicRecordsSaver
                 }
             }
         }
-    }
-
-    protected function getIntervalForCustom(): DateInterval
-    {
-        if (empty($this->bean->repeat_interval) || empty($this->bean->repeat_interval_unit)) {
-            return new DateInterval("P7D");
-        }
-
-        $unit = $this->bean->repeat_interval_unit;
-        $interval_value = $this->bean->repeat_interval;
-
-        switch ($unit) {
-            case 'day':
-                return new DateInterval("P{$interval_value}D");
-            case 'week':
-                return new DateInterval("P" . ($interval_value * 7) . "D");
-            case 'month':
-                return new DateInterval("P{$interval_value}M");
-            case 'year':
-                return new DateInterval("P{$interval_value}Y");
-            default:
-                return new DateInterval("P7D");
-        }
-    }
-
-    protected function formatDateToDb(DateTime $date): string
-    {
-        return $date->format($this->timedate->get_db_date_time_format());
     }
 }

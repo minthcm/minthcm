@@ -164,6 +164,7 @@ $mod_strings = array(
    // for google sync
    'LBL_GSYNC_ID' => 'Google Event ID',
    'LBL_GSYNC_LASTSYNC' => 'Last Google Sync Timestamp',
+   'LBL_CANDIDATURES' => 'Candidatures',
    'LBL_CANDIDATES' => 'Candidates',
    'LBL_TYPE' => 'Type',
    'LBL_REPEAT_TYPE' => 'Repeat',

@@ -25,6 +25,8 @@ Welcome to the MintHCM API documentation. This guide will help you understand th
 19. [Error Handling](./19-error-handling.md) - Exception handler, dev/prod response modes, logging
 20. [Admin Views](./20-admin-views.md) - Metadata-driven Administration pages
 21. [List View Panels and Meta](./21-list-view-panels-and-meta.md) - Extra list view panels, function-based record view options, Schedulers on Vue views
+22. [Web Server Security](./22-web-server-security.md) - Denied paths in the web root, `.htaccess` security rules and their upgrade sync, installer lock, nginx equivalent
+23. [Audit (Change Log)](./23-audit.md) - Paginated change log endpoint of a record (`GET /{Module}/{id}/audit`)
 
 ## Overview
 

@@ -6,6 +6,7 @@ use MintHCM\MintCLI\Services\DatabaseService;
 class InstallService
 {
     const STATUSFILE = __DIR__ . '/assets/status.json';
+    const LAST_INSTALL_STEP = 24;
 
     public function clearStatusJson()
     {
@@ -53,10 +54,8 @@ class InstallService
         file_put_contents($statusFile, json_encode($statusData, JSON_PRETTY_PRINT));
     }
 
-    public function readMintInstallStatus(): array
+    public function readMintInstallStatus(string $statusFile = self::STATUSFILE): array
     {
-        $statusFile = self::STATUSFILE;
-
         if (file_exists($statusFile)) {
             $existingData = json_decode(file_get_contents($statusFile), true);
             if (is_array($existingData)) {

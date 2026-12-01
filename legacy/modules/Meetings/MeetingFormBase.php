@@ -429,6 +429,12 @@ EOQ;
                $focus->candidates_arr[] = $_POST['parent_id'];
             }
             // MintHCM #54195 End
+            // MintHCM #191733 Start
+            if ( !empty($_POST['parent_id']) && $_POST['parent_type'] == 'Candidatures' ) {
+               require_once 'modules/Candidatures/CandidatureParticipantResolver.php';
+               CandidatureParticipantResolver::addToInvitees($_POST['parent_id'], $focus->users_arr, $focus->candidates_arr);
+            }
+            // MintHCM #191733 End
             // Call the Meeting module's save function to handle saving other fields besides
             // the users and contacts relationships
             $focus->update_vcal = false;    // Bug #49195 : don't update vcal b/s related users aren't saved yet, create vcal cache below

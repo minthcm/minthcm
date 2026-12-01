@@ -53,6 +53,9 @@ use MintHCM\Data\ORM\Doctrine\MintEntity\MintEntity;
 use MintHCM\Data\ORM\Doctrine\MintRepository\MintEntityRepository;
 use MintHCM\Lib\DuplicateDetection\Service\DuplicateDetectionService;
 use MintHCM\Lib\MintLogic\MintLogic;
+use MintHCM\Lib\Security\ApiFieldAccessPolicy;
+use MintHCM\Lib\Security\RelatedRecordAccess;
+use MintHCM\Utils\CustomLoader;
 use MintHCM\Utils\CyclicRecordsSaver;
 use MintHCM\Utils\LegacyConnector;
 use Psr\Http\Message\ServerRequestInterface as Request;
@@ -63,6 +66,8 @@ class ModuleController
 {
     protected EntityManagerInterface $entity_manager;
     protected DuplicateDetectionService $duplicate_detection_service;
+    protected ?ApiFieldAccessPolicy $field_access_policy = null;
+    protected ?RelatedRecordAccess $related_record_access = null;
 
     public function __construct(EntityManagerInterface $entityManager, DuplicateDetectionService $duplicate_detection_service)
     {
@@ -110,6 +115,7 @@ class ModuleController
             return $response->withStatus(403);
         }
 
+        $record_data = $this->filterWritableRecordData($entity, $record_data);
         $class_metadata = $this->entity_manager->getClassMetadata(get_class($entity));
         foreach ($record_data as $field_name => $value) {
             if ($value === null) {
@@ -156,7 +162,7 @@ class ModuleController
         $module = $this->getModuleFromRoute($request);
 
         $record_id = $request->getAttribute("id");
-        $record_data = $request->getAttribute("record_data");
+        $record_data = $request->getAttribute("record_data") ?: [];
         $files = $request->getAttribute("files") ?? [];
         $links = $request->getAttribute("links") ?? [];
 
@@ -174,6 +180,7 @@ class ModuleController
             return $response->withStatus(403);
         }
 
+        $record_data = $this->filterWritableRecordData($entity, $record_data);
         $class_metadata = $this->entity_manager->getClassMetadata(get_class($entity));
         foreach ($record_data as $field_name => $value) {
             if ($value === null) {
@@ -227,6 +234,7 @@ class ModuleController
         $response = $response->withHeader('Content-type', 'application/json');
         $module = $this->getModuleFromRoute($request);
         $record_id = $request->getAttribute("id");
+        $policy = $this->getFieldAccessPolicy();
 
         /** @var MintEntityRepository */
         $entity_repository = $this->entity_manager->getRepository($module);
@@ -247,7 +255,7 @@ class ModuleController
                     $relation_list[$link][$record->id] = [
                         'id' => $record->id,
                         'module' => $record->module_name,
-                        'attributes' => $record->toArray(),
+                        'attributes' => $policy->filterReadableAttributes($record->field_defs, $record->toArray(), $policy->isCurrentUserAdmin()),
                         'acl_access' => [
                             'edit' => $record->ACLAccess('edit'),
                             'delete' => $record->ACLAccess('delete'),
@@ -265,6 +273,9 @@ class ModuleController
         $bean = MintBeanFactory::getBean($module, $record_id);
         $class_metadata = $this->entity_manager->getClassMetadata(get_class($entity));
         foreach ($bean->field_defs as $field => $defs) {
+            if (!$policy->isFieldReadable($defs, $policy->isCurrentUserAdmin())) {
+                continue;
+            }
             // Fields mapped as Doctrine associations (ManyToOne/JoinColumn without a separate @Column)
             // are not serialized as scalars by getSerialized() — fetch them from the legacy bean instead.
             // Non-db, non-link fields (e.g. relate/computed) are absent from the entity entirely.
@@ -351,6 +362,7 @@ class ModuleController
         //TODO add relationship management in Entity to get subpanel list with acls
         $module = $this->getModuleFromRoute($request);
         $id = $request->getAttribute('id');
+        $policy = $this->getFieldAccessPolicy();
         chdir('../legacy/');
         $focus = LegacyBeanFactory::getBean($module, $id);
         if (empty($focus->id)) {
@@ -388,7 +400,7 @@ class ModuleController
                 $return_list[$record_id] = [
                     'id' => $record->id,
                     'module' => $record->module_name,
-                    'attributes' => $record->toArray(),
+                    'attributes' => $policy->filterReadableAttributes($record->field_defs, $record->toArray(), $policy->isCurrentUserAdmin()),
                     'acl_access' => [
                         'edit' => $record->ACLAccess('edit'),
                         'delete' => $record->ACLAccess('delete'),
@@ -428,6 +440,10 @@ class ModuleController
         if (!$focus->load_relationship($link_name) || empty($ids)) {
             $response = $response->withStatus(400);
             return $response;
+        }
+        if (!empty($this->getDeniedRelatedIds($focus, $link_name, (array) $ids))) {
+            chdir('../api/');
+            return $response->withStatus(403);
         }
         $errors = [];
         foreach ($ids as $related_id) {
@@ -471,6 +487,10 @@ class ModuleController
             $response = $response->withStatus(400);
             return $response;
         }
+        if (!empty($this->getDeniedRelatedIds($focus, $link_name, (array) $ids))) {
+            chdir('../api/');
+            return $response->withStatus(403);
+        }
         $errors = [];
         foreach ($ids as $related_id) {
             $result = $focus->$link_name->delete($id, $related_id);
@@ -489,6 +509,94 @@ class ModuleController
 
         $response = $response->withStatus(200);
         return $response;
+    }
+
+    protected function getFieldAccessPolicy(): ApiFieldAccessPolicy
+    {
+        return $this->field_access_policy ??= CustomLoader::getObject(ApiFieldAccessPolicy::class);
+    }
+
+    protected function getRelatedRecordAccess(): RelatedRecordAccess
+    {
+        return $this->related_record_access ??= CustomLoader::getObject(RelatedRecordAccess::class);
+    }
+
+    /**
+     * Drops record_data keys the API must not write: fields hidden by vardefs flags
+     * ('sensitive' / 'api-visible' => false, e.g. Users.is_admin), keys without a field
+     * definition and changes of related-ACL id fields (e.g. securitygroup_id) the user may not make.
+     * Dropped silently — the frontend sends back every attribute it received.
+     */
+    protected function filterWritableRecordData(MintEntity $entity, array $record_data): array
+    {
+        $field_defs = $entity->getMintBean(false)->field_defs ?? [];
+        $policy = $this->getFieldAccessPolicy();
+        $result = $policy->filterWritableRecordData($field_defs, $record_data);
+
+        $related_acl_id_fields = $policy->getRelatedAclIdFields($field_defs);
+        $current_values = [];
+        foreach (array_keys($related_acl_id_fields) as $id_field) {
+            $current_values[$id_field] = $entity->$id_field;
+        }
+        $changes = $this->getRelatedRecordAccess()->filterRelatedAclIdChanges($related_acl_id_fields, $result['allowed'], $current_values);
+
+        $context = $entity->getModuleName() . ' record ' . ($entity->getId() ?: '(new)')
+            . ' by user ' . ($GLOBALS['current_user']->id ?? '');
+        // Administrators read permission fields and the frontend sends them back unchanged on every
+        // save — only an attempt to change a value is a security event.
+        $changed_protected = array_filter(
+            $result['protected'],
+            fn(string $field_name): bool => $this->normalizeForComparison($record_data[$field_name] ?? null)
+                !== $this->normalizeForComparison($entity->$field_name ?? null)
+        );
+        $protected = array_merge($changed_protected, $changes['denied']);
+        if (!empty($protected)) {
+            $GLOBALS['log']->security('API write of protected fields ignored for ' . $context . ': ' . implode(', ', $protected));
+        }
+        $unchanged_protected = array_diff($result['protected'], $changed_protected);
+        if (!empty($unchanged_protected)) {
+            $GLOBALS['log']->debug('API write of unchanged protected fields ignored for ' . $context . ': ' . implode(', ', $unchanged_protected));
+        }
+        if (!empty($result['unknown'])) {
+            $GLOBALS['log']->debug('API write of undefined fields ignored for ' . $context . ': ' . implode(', ', $result['unknown']));
+        }
+
+        return $changes['allowed'];
+    }
+
+    /**
+     * Compares a sent value with the stored one regardless of representation (true / 1 / '1').
+     */
+    protected function normalizeForComparison($value): string
+    {
+        if (is_bool($value)) {
+            return $value ? '1' : '0';
+        }
+        return is_scalar($value) ? (string) $value : (null === $value ? '' : json_encode($value));
+    }
+
+    /**
+     * For links flagged 'api-related-acl' in vardefs (e.g. Users.aclroles, Employees.SecurityGroups),
+     * edit access to the record being changed is not enough — the user must also be able to edit
+     * the related record, the same rule legacy applies when the change is made from the other side.
+     * Returns the related ids the current user may not link / unlink. The relationship must be loaded.
+     */
+    protected function getDeniedRelatedIds($bean, string $link_name, array $related_ids): array
+    {
+        if (!$this->getFieldAccessPolicy()->requiresRelatedAcl($bean->field_defs[$link_name] ?? [])) {
+            return [];
+        }
+
+        $denied_ids = $this->getRelatedRecordAccess()->getDeniedIds($bean->$link_name->getRelatedModuleName(), $related_ids);
+
+        if (!empty($denied_ids)) {
+            $GLOBALS['log']->security(
+                "API change of relationship {$link_name} denied for {$bean->module_name} record {$bean->id}"
+                . ' by user ' . ($GLOBALS['current_user']->id ?? '') . ': ' . implode(', ', $denied_ids)
+            );
+        }
+
+        return $denied_ids;
     }
 
     protected function getModuleFromRoute(Request $request): ?string
@@ -594,16 +702,8 @@ class ModuleController
             return;
         }
 
-        // Build map: id_name => relate field def, for relate fields with save: true
-        $relate_fields_by_id_name = [];
-        foreach ($bean->field_defs as $field_def) {
-            if (($field_def['type'] ?? '') === 'relate'
-                && !empty($field_def['save'])
-                && !empty($field_def['id_name'])
-                && !empty($field_def['link'])) {
-                $relate_fields_by_id_name[$field_def['id_name']] = $field_def;
-            }
-        }
+        // Map: id_name => relate field def, for relate fields with save: true
+        $relate_fields_by_id_name = $this->getFieldAccessPolicy()->getSaveRelateFields($bean->field_defs);
 
         $synthesized_links = [];
         foreach ($record_data as $field_name => $value) {
@@ -626,7 +726,9 @@ class ModuleController
                 if (!empty($ids_to_remove)) {
                     $link_ops['beansToRemove'] = $ids_to_remove;
                 }
-                $link_ops['beansToAdd'] = [$value => []];
+                if (!in_array($value, $existing_ids, true)) {
+                    $link_ops['beansToAdd'] = [$value => []];
+                }
             } else {
                 // Clearing: remove all existing entries
                 if (!empty($existing_ids)) {
@@ -660,13 +762,21 @@ class ModuleController
                 continue;
             }
             if (!empty($link_data['beansToAdd']) && is_array($link_data['beansToAdd'])) {
+                $denied_ids = $this->getDeniedRelatedIds($bean, $link_name, array_keys($link_data['beansToAdd']));
                 foreach ($link_data['beansToAdd'] as $related_id => $related_bean) {
+                    if (in_array((string) $related_id, $denied_ids, true)) {
+                        continue;
+                    }
                     $additionalValues = $related_bean['additionalValues'] ?? [];
                     $bean->$link_name->add($related_id, $additionalValues);
                 }
             }
             if (!empty($link_data['beansToRemove']) && is_array($link_data['beansToRemove'])) {
+                $denied_ids = $this->getDeniedRelatedIds($bean, $link_name, $link_data['beansToRemove']);
                 foreach ($link_data['beansToRemove'] as $related_id) {
+                    if (in_array((string) $related_id, $denied_ids, true)) {
+                        continue;
+                    }
                     $bean->$link_name->delete($bean->id, $related_id);
                 }
             }

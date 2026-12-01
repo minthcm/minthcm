@@ -609,6 +609,16 @@ $dictionary['Meeting'] = array(
          'bean_name' => false,
          'vname' => 'LBL_APPRAISALS',
       ),
+      'candidatures' => array(
+         'name' => 'candidatures',
+         'type' => 'link',
+         'relationship' => 'candidatures_meetings',
+         'source' => 'non-db',
+         'module' => 'Candidatures',
+         'bean_name' => 'Candidatures',
+         'link_type' => 'one',
+         'vname' => 'LBL_CANDIDATURES',
+      ),
       'candidates' =>array(
          'name' => 'candidates',
          'type' => 'link',

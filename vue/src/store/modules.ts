@@ -16,6 +16,7 @@ export interface ModulesDefs {
         vardefs: unknown
         metadata: ModuleMetadata
         acl: { [view: string]: number }
+        audited?: boolean
     }
 }
 
@@ -31,6 +32,7 @@ export interface Module {
     vardefs: unknown
     metadata: ModuleMetadata
     acl: { [view: string]: number }
+    audited?: boolean
 }
 
 export interface ModuleAction {

@@ -46,5 +46,5 @@ if (!defined('sugarEntry') || !sugarEntry) {
     die('Not A Valid Entry Point');
 }
 
-$minthcm_version = '4.3.6';
-$minthcm_timestamp = '2026-11-06 09:00:00';
+$minthcm_version = '4.3.7';
+$minthcm_timestamp = '2026-12-01 13:34:05';

@@ -54,4 +54,6 @@ $mod_strings = array(
     'LBL_LIST_DATE' => 'Change Date',
     'LBL_AUDITED_FIELDS' => 'Fields audited in this module: ',
     'LBL_CHANGE_LOG' => 'Change Log',
+    'LBL_AUDIT_NO_CHANGES' => 'No changes recorded for this record.',
+    'LBL_AUDIT_LOAD_ERROR' => 'Could not load the change log.',
 );

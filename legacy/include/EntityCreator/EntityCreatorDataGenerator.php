@@ -150,6 +150,14 @@ class EntityCreatorDataGenerator
                 throw new \Exception("Unsupported field type: $type for field: $fieldName");
             }
 
+            // An integer primary key is mapped with the string "id" type. Record references in MintHCM
+            // (parent_id, id and relate fields) are string columns, and Doctrine converts a join column
+            // with the identifier type of the target entity, so an integer key would cast the UUIDs
+            // stored in a shared column (flex-relate parent_id) to int. The database column is unchanged.
+            if ('id' === $fieldName && 'int' === $type) {
+                $ORM_type = self::ORM_TYPE_MAP['id'];
+            }
+
             $attributes[] = 'type="' . $ORM_type . '"';
 
             if ('decimal' === $ORM_type) {

@@ -80,6 +80,8 @@ MintHCM MCP is served at `<site_url>/mcp` (e.g. `https://your-mint-domain/mcp`).
 
 **Installation requirement**: the root `.htaccess` is generated from the template `legacy/MintCLI/src/Assets/.htaccess` during installation — both by MintCLI and by the browser-based installer. If for any reason the file is missing or outdated, re-run the installation's htaccess step or manually copy the template, replace `__BASE_PATH__` with the installation path (e.g. `/MintHCM` or `/`), and place the result at the MintHCM root.
 
+The template contains a `# __MINTHCM_SECURITY_RULES__` placeholder for the web root security rules — when copying it manually, leave the placeholder as it is and run `./MintCLI htaccess:sync` afterwards; it appends the missing security rules to the root `.htaccess`. `./MintCLI upgrade` does the same automatically, without changing other lines — see `api/documentation/22-web-server-security.md`.
+
 ### Discovery endpoints
 
 OAuth 2.1 clients discover the authorization server by fetching metadata under `.well-known/`. Different clients use different conventions:

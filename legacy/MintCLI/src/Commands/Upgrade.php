@@ -2,6 +2,7 @@
 
 namespace MintHCM\MintCLI\Commands;
 
+use MintHCM\MintCLI\Services\HtaccessService;
 use MintHCM\MintCLI\Services\UpgradeRequirementsService;
 use MintHCM\MintCLI\Services\UpgradeService;
 use Symfony\Component\Console\Command\Command;
@@ -102,6 +103,7 @@ class Upgrade extends Command
             'instance_rebuild'          => fn() => $this->runInstanceRebuild(),
             'migrations'                => fn() => $this->runMigrations($effective_upgrade),
             'post_upgrade'              => fn() => $this->runPostUpgrade($effective_upgrade),
+            'sync_htaccess'             => fn() => $this->syncHtaccess(),
             'finally_apply_permissions' => fn() => $this->applyPermissions($owner),
         ];
 
@@ -325,6 +327,18 @@ class Upgrade extends Command
             return false;
         }
         return true;
+    }
+
+    /**
+     * Runs on every upgrade, after the version scripts (which may regenerate the root .htaccess), so the
+     * required security rules are always present. Missing file or RewriteBase is only a warning.
+     */
+    private function syncHtaccess(): bool
+    {
+        $this->io->section('Adding missing security rules to .htaccess...');
+        $result = (new HtaccessService())->syncSecurityRules();
+        $this->upgrade_service->logHtaccessSync($result);
+        return SyncHtaccess::printResult($this->io, $result);
     }
 
     /**

@@ -70,6 +70,7 @@ class Module
     protected \SugarView $sugar_view;
     protected array $modules_icons;
     protected array $action_icons;
+    protected array $legacy_beans = [];
 
     public function __construct(EntityManagerInterface $entityManager)
     {
@@ -120,6 +121,7 @@ class Module
             "vardefs" => $this->getVardefs($module),
             "metadata" => $this->getMetadata($module),
             "acl" => $this->getACLForModule($module),
+            "audited" => $this->isAudited($module),
             "dashboards" => 'Home' === $module ? $this->getHomeMenu() : array(),
         );
     }
@@ -213,11 +215,25 @@ class Module
         return $metadata;
     }
 
+    private function isAudited($module_name): bool
+    {
+        $bean = $this->getLegacyBean($module_name);
+        return !empty($bean) && $bean->is_AuditEnabled();
+    }
+
     private function getVardefs($module_name)
     {
-        chdir('../legacy/');
-        $bean = BeanFactory::newBean($module_name);
-        chdir('../api/');
-        return $bean->field_defs ?? [];
+        return $this->getLegacyBean($module_name)->field_defs ?? [];
+    }
+
+    /** Fresh legacy bean per module, built once per request (init builds data of every module). */
+    private function getLegacyBean($module_name)
+    {
+        if (!array_key_exists($module_name, $this->legacy_beans)) {
+            chdir('../legacy/');
+            $this->legacy_beans[$module_name] = BeanFactory::newBean($module_name);
+            chdir('../api/');
+        }
+        return $this->legacy_beans[$module_name];
     }
 }

@@ -1,6 +1,7 @@
 <?php
 
 require 'InstallController.php';
+require_once 'helpers/InstallLock.php';
 
 #[\AllowDynamicProperties]
 class InstallManager
@@ -17,6 +18,10 @@ class InstallManager
     public function run()
     {
         $this->resolveRoute();
+        if ((new InstallLock())->isLocked(($this->route['function'] ?? '') === 'checkStatus')) {
+            http_response_code(404);
+            die;
+        }
         if (empty($this->route['function']) || !method_exists($this->controller, $this->route['function'])) {
             http_response_code(404);
             die;

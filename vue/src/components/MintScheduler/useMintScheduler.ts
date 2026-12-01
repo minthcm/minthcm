@@ -12,6 +12,7 @@ import { usePreferencesStore } from '@/store/preferences'
 import { useStatusBoxesStore } from '@/store/statusBoxes'
 import { useLanguagesStore } from '@/store/languages'
 import { useRecordViewStore } from '@/views/RecordView/RecordViewStore'
+import { resolveParentParticipant } from './resolveParentParticipant'
 
 const MAX_HOURS_COUNT = 10
 
@@ -115,14 +116,18 @@ export const useMintScheduler = (
     })
 
     const participants = ref<Participant[]>([])
+    const defaultParticipants = ref<{ module: string; id: string }[]>([])
     const draftParticipants = computed(() => {
         if (bean.id || bean.originalId) {
             return null
         }
-        if (!participants.value?.length && auth.user?.id) {
-            return [{ module: 'Users', id: auth.user.id }]
-        }
-        return participants.value.map((p) => ({ module: p.module, id: p.id }))
+        const base = participants.value?.length
+            ? participants.value.map((p) => ({ module: p.module, id: p.id }))
+            : auth.user?.id
+            ? [{ module: 'Users', id: auth.user.id }]
+            : []
+        const extra = defaultParticipants.value.filter((d) => !base.some((b) => b.id === d.id))
+        return [...base, ...extra]
     })
 
     const isInitialized = ref(false)
@@ -130,7 +135,34 @@ export const useMintScheduler = (
         if (!bean.id && !bean.originalId && auth.user?.id) {
             bean.loadRelationship('users')?.add(auth.user.id)
         }
+        watchParentParticipant()
         await fetchData()
+    }
+
+    // The parent_* fields reach the bean from the route query only after the scheduler starts — wait for parent_id.
+    function watchParentParticipant() {
+        if (bean.id || bean.originalId) {
+            return
+        }
+        let handled = false
+        watch(
+            () => bean.fields?.parent_id?.model,
+            async (parentId) => {
+                if (!parentId || handled) {
+                    return
+                }
+                handled = true
+                const parentParticipant = await resolveParentParticipant(bean)
+                // A copy (originalId) keeps the original's participants — do not add the default one.
+                if (bean.id || bean.originalId || !parentParticipant || parentParticipant.id === auth.user?.id) {
+                    return
+                }
+                bean.loadRelationship(parentParticipant.link)?.add(parentParticipant.id)
+                defaultParticipants.value = [{ module: parentParticipant.module, id: parentParticipant.id }]
+                await fetchData()
+            },
+            { immediate: true },
+        )
     }
 
     async function linkParticipant(participant: Participant) {
@@ -176,6 +208,7 @@ export const useMintScheduler = (
             }
 
             participants.value = participants.value.filter(p => p.id !== participant.id)
+            defaultParticipants.value = defaultParticipants.value.filter((d) => d.id !== participant.id)
 
             if (bean.id) {
                 await mintApi.post(`/${bean.module}/Unlink/${bean.id}`, {

@@ -456,6 +456,17 @@ class UpgradeService
         return true;
     }
 
+    public function logHtaccessSync(array $result): void
+    {
+        $message = ".htaccess security rules: {$result['status']} - {$result['message']}";
+        if ($result['status'] === HtaccessService::SYNC_FAILED) {
+            $this->last_error = $message;
+            $this->logError($message);
+            return;
+        }
+        file_put_contents(self::UPGRADE_LOG, date('[Y-m-d H:i:s] ') . $message . PHP_EOL, FILE_APPEND);
+    }
+
     private function log(string $message): void
     {
         $this->output->writeln("  {$message}");

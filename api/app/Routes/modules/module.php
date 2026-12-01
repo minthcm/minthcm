@@ -44,6 +44,7 @@
  * "Supercharged by SuiteCRM" and "Reinvented by MintHCM".
  */
 
+use MintHCM\Api\Controllers\AuditController;
 use MintHCM\Api\Controllers\Init\Module;
 use MintHCM\Api\Controllers\ModuleController;
 use MintHCM\Api\Controllers\Module\ListController;
@@ -274,6 +275,51 @@ $routes = array(
             ),
         ),
         "queryParams" => array(),
+        "bodyParams" => array(),
+    ),
+    "audit" => array(
+        "method" => "GET",
+        "path" => "/{id}/audit",
+        "class" => AuditController::class,
+        "function" => 'getAuditLog',
+        "desc" => "Returns the change log (audit) of a record - paginated and sorted on the server.",
+        "options" => array(
+            'auth' => true,
+        ),
+        "pathParams" => array(
+            "id" => array(
+                "type" => StringType::class,
+                "required" => true,
+                "desc" => "Record id",
+                "example" => '223dee27-b9e7-432a-8da9-c84cc0770035',
+            ),
+        ),
+        "queryParams" => array(
+            "page" => array(
+                "type" => StringType::class,
+                "required" => false,
+                "desc" => "Page number, starts from 1",
+                "example" => '1',
+            ),
+            "paginate_by" => array(
+                "type" => StringType::class,
+                "required" => false,
+                "desc" => "Number of entries per page (max 100)",
+                "example" => '10',
+            ),
+            "sort_by" => array(
+                "type" => StringType::class,
+                "required" => false,
+                "desc" => "Sort column: date_created (default), field_name or created_by",
+                "example" => 'date_created',
+            ),
+            "sort_order" => array(
+                "type" => StringType::class,
+                "required" => false,
+                "desc" => "asc or desc (default desc)",
+                "example" => 'desc',
+            ),
+        ),
         "bodyParams" => array(),
     ),
     "subpanel_records" => array(
