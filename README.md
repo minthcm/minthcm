@@ -170,8 +170,7 @@ Be part of the conversation.
 
 - ❓ If you are looking for help, start a [discussion](https://github.com/minthcm/minthcm/discussions).
 
-
-*  🐛 If you found a bug, create a new issue on the [GitHub](https://github.com/minthcm/minthcm/issues).
+- 🐛 If you found a bug, create a new issue on [GitHub](https://github.com/minthcm/minthcm/issues).
 
 ## Requirements 💻
 
