@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 /*
  * This file is part of PHP CS Fixer.
  *
@@ -15,22 +17,20 @@ namespace PhpCsFixer\Fixer\LanguageConstruct;
 use PhpCsFixer\AbstractFixer;
 use PhpCsFixer\FixerDefinition\CodeSample;
 use PhpCsFixer\FixerDefinition\FixerDefinition;
+use PhpCsFixer\FixerDefinition\FixerDefinitionInterface;
 use PhpCsFixer\Tokenizer\Token;
 use PhpCsFixer\Tokenizer\Tokens;
 
 /**
- * @author SpacePossum
+ * @no-named-arguments Parameter names are not covered by the backward compatibility promise.
  */
 final class CombineConsecutiveUnsetsFixer extends AbstractFixer
 {
-    /**
-     * {@inheritdoc}
-     */
-    public function getDefinition()
+    public function getDefinition(): FixerDefinitionInterface
     {
         return new FixerDefinition(
             'Calling `unset` on multiple items should be done in one call.',
-            [new CodeSample("<?php\nunset(\$a); unset(\$b);\n")]
+            [new CodeSample("<?php\nunset(\$a); unset(\$b);\n")],
         );
     }
 
@@ -40,26 +40,20 @@ final class CombineConsecutiveUnsetsFixer extends AbstractFixer
      * Must run before NoExtraBlankLinesFixer, NoTrailingWhitespaceFixer, NoWhitespaceInBlankLineFixer, SpaceAfterSemicolonFixer.
      * Must run after NoEmptyStatementFixer, NoUnsetOnPropertyFixer, NoUselessElseFixer.
      */
-    public function getPriority()
+    public function getPriority(): int
     {
         return 24;
     }
 
-    /**
-     * {@inheritdoc}
-     */
-    public function isCandidate(Tokens $tokens)
+    public function isCandidate(Tokens $tokens): bool
     {
-        return $tokens->isTokenKindFound(T_UNSET);
+        return $tokens->isTokenKindFound(\T_UNSET);
     }
 
-    /**
-     * {@inheritdoc}
-     */
-    protected function applyFix(\SplFileInfo $file, Tokens $tokens)
+    protected function applyFix(\SplFileInfo $file, Tokens $tokens): void
     {
         for ($index = $tokens->count() - 1; $index >= 0; --$index) {
-            if (!$tokens[$index]->isGivenKind(T_UNSET)) {
+            if (!$tokens[$index]->isGivenKind(\T_UNSET)) {
                 continue;
             }
 
@@ -70,23 +64,30 @@ final class CombineConsecutiveUnsetsFixer extends AbstractFixer
                 continue;
             }
 
-            list($previousUnset, , $previousUnsetBraceEnd) = $previousUnsetCall;
+            [$previousUnset, , $previousUnsetBraceEnd] = $previousUnsetCall;
 
             // Merge the tokens inside the 'unset' call into the previous one 'unset' call.
             $tokensAddCount = $this->moveTokens(
                 $tokens,
                 $nextUnsetContentStart = $tokens->getNextTokenOfKind($index, ['(']),
                 $nextUnsetContentEnd = $tokens->findBlockEnd(Tokens::BLOCK_TYPE_PARENTHESIS_BRACE, $nextUnsetContentStart),
-                $previousUnsetBraceEnd - 1
+                $previousUnsetBraceEnd - 1,
             );
 
             if (!$tokens[$previousUnsetBraceEnd]->isWhitespace()) {
-                $tokens->insertAt($previousUnsetBraceEnd, new Token([T_WHITESPACE, ' ']));
+                $tokens->insertAt($previousUnsetBraceEnd, new Token([\T_WHITESPACE, ' ']));
                 ++$tokensAddCount;
             }
 
-            $tokens->insertAt($previousUnsetBraceEnd, new Token(','));
-            ++$tokensAddCount;
+            $tokenBeforePreviousUnsetBraceEnd = $tokens->getPrevMeaningfulToken($previousUnsetBraceEnd);
+
+            if (!$tokens[$tokenBeforePreviousUnsetBraceEnd]->equals(',')) {
+                $tokens->insertAt($previousUnsetBraceEnd, new Token(','));
+                ++$tokensAddCount;
+            } elseif ($tokens[$tokenBeforePreviousUnsetBraceEnd + 1]->isWhitespace()) {
+                // keeping trailing comma from previous `unset`, but tokens moved - may cause 2 whitespaces tokens one after another - needed to clean this up
+                $tokens->clearTokenAndMergeSurroundingWhitespace($tokenBeforePreviousUnsetBraceEnd + 1);
+            }
 
             // Remove 'unset', '(', ')' and (possibly) ';' from the merged 'unset' call.
             $this->clearOffsetTokens($tokens, $tokensAddCount, [$index, $nextUnsetContentStart, $nextUnsetContentEnd]);
@@ -101,10 +102,9 @@ final class CombineConsecutiveUnsetsFixer extends AbstractFixer
     }
 
     /**
-     * @param int   $offset
-     * @param int[] $indices
+     * @param list<int> $indices
      */
-    private function clearOffsetTokens(Tokens $tokens, $offset, array $indices)
+    private function clearOffsetTokens(Tokens $tokens, int $offset, array $indices): void
     {
         foreach ($indices as $index) {
             $tokens->clearTokenAndMergeSurroundingWhitespace($index + $offset);
@@ -120,13 +120,11 @@ final class CombineConsecutiveUnsetsFixer extends AbstractFixer
      * * closing brace index
      * * end semicolon index
      *
-     * Or the index to where the method looked for an call.
+     * Or the index to where the method looked for a call.
      *
-     * @param int $index
-     *
-     * @return int|int[]
+     * @return array{int, int, int, int}|int
      */
-    private function getPreviousUnsetCall(Tokens $tokens, $index)
+    private function getPreviousUnsetCall(Tokens $tokens, int $index)
     {
         $previousUnsetSemicolon = $tokens->getPrevMeaningfulToken($index);
         if (null === $previousUnsetSemicolon) {
@@ -152,7 +150,7 @@ final class CombineConsecutiveUnsetsFixer extends AbstractFixer
             return $index;
         }
 
-        if (!$tokens[$previousUnset]->isGivenKind(T_UNSET)) {
+        if (!$tokens[$previousUnset]->isGivenKind(\T_UNSET)) {
             return $previousUnset;
         }
 
@@ -171,12 +169,12 @@ final class CombineConsecutiveUnsetsFixer extends AbstractFixer
      *
      * @return int Number of tokens inserted
      */
-    private function moveTokens(Tokens $tokens, $start, $end, $to)
+    private function moveTokens(Tokens $tokens, int $start, int $end, int $to): int
     {
         $added = 0;
         for ($i = $start + 1; $i < $end; $i += 2) {
             if ($tokens[$i]->isWhitespace() && $tokens[$to + 1]->isWhitespace()) {
-                $tokens[$to + 1] = new Token([T_WHITESPACE, $tokens[$to + 1]->getContent().$tokens[$i]->getContent()]);
+                $tokens[$to + 1] = new Token([\T_WHITESPACE, $tokens[$to + 1]->getContent().$tokens[$i]->getContent()]);
             } else {
                 $tokens->insertAt(++$to, clone $tokens[$i]);
                 ++$end;

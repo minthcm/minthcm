@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 /*
  * This file is part of PHP CS Fixer.
  *
@@ -15,127 +17,147 @@ namespace PhpCsFixer\Fixer\ClassNotation;
 use PhpCsFixer\AbstractFixer;
 use PhpCsFixer\FixerDefinition\CodeSample;
 use PhpCsFixer\FixerDefinition\FixerDefinition;
+use PhpCsFixer\FixerDefinition\FixerDefinitionInterface;
 use PhpCsFixer\FixerDefinition\VersionSpecification;
 use PhpCsFixer\FixerDefinition\VersionSpecificCodeSample;
+use PhpCsFixer\Tokenizer\FCT;
 use PhpCsFixer\Tokenizer\Token;
 use PhpCsFixer\Tokenizer\Tokens;
 use PhpCsFixer\Tokenizer\TokensAnalyzer;
 
+/**
+ * @no-named-arguments Parameter names are not covered by the backward compatibility promise.
+ */
 final class SelfStaticAccessorFixer extends AbstractFixer
 {
-    /**
-     * @var TokensAnalyzer
-     */
-    private $tokensAnalyzer;
+    private const CLASSY_TYPES = [\T_CLASS, FCT::T_ENUM];
+    private const CLASSY_TOKENS_OF_INTEREST = [[\T_CLASS], [FCT::T_ENUM]];
+    private TokensAnalyzer $tokensAnalyzer;
 
-    /**
-     * {@inheritdoc}
-     */
-    public function getDefinition()
+    public function getDefinition(): FixerDefinitionInterface
     {
         return new FixerDefinition(
-            'Inside a `final` class or anonymous class `self` should be preferred to `static`.',
+            'Inside an enum or `final`/anonymous class, `self` should be preferred over `static`.',
             [
                 new CodeSample(
-                    '<?php
-final class Sample
-{
-    private static $A = 1;
+                    <<<'PHP'
+                        <?php
+                        final class Sample
+                        {
+                            private static $A = 1;
 
-    public function getBar()
-    {
-        return static::class.static::test().static::$A;
-    }
+                            public function getBar()
+                            {
+                                return static::class.static::test().static::$A;
+                            }
 
-    private static function test()
-    {
-        return \'test\';
-    }
-}
-'
+                            private static function test()
+                            {
+                                return 'test';
+                            }
+                        }
+
+                        PHP,
                 ),
                 new CodeSample(
-                    '<?php
-final class Foo
-{
-    public function bar()
-    {
-        return new static();
-    }
-}
-'
+                    <<<'PHP'
+                        <?php
+                        final class Foo
+                        {
+                            public function bar()
+                            {
+                                return new static();
+                            }
+                        }
+
+                        PHP,
                 ),
                 new CodeSample(
-                    '<?php
-final class Foo
-{
-    public function isBar()
-    {
-        return $foo instanceof static;
-    }
-}
-'
+                    <<<'PHP'
+                        <?php
+                        final class Foo
+                        {
+                            public function isBar()
+                            {
+                                return $foo instanceof static;
+                            }
+                        }
+
+                        PHP,
+                ),
+                new CodeSample(
+                    <<<'PHP'
+                        <?php
+                        $a = new class() {
+                            public function getBar()
+                            {
+                                return static::class;
+                            }
+                        };
+
+                        PHP,
                 ),
                 new VersionSpecificCodeSample(
-                    '<?php
-$a = new class() {
-    public function getBar()
-    {
-        return static::class;
-    }
-};
-',
-                    new VersionSpecification(70000)
+                    <<<'PHP'
+                        <?php
+                        enum Foo
+                        {
+                            public const A = 123;
+
+                            public static function bar(): void
+                            {
+                                echo static::A;
+                            }
+                        }
+
+                        PHP,
+                    new VersionSpecification(8_01_00),
                 ),
-            ]
+            ],
         );
     }
 
-    /**
-     * {@inheritdoc}
-     */
-    public function isCandidate(Tokens $tokens)
+    public function isCandidate(Tokens $tokens): bool
     {
-        return $tokens->isAllTokenKindsFound([T_CLASS, T_STATIC]) && $tokens->isAnyTokenKindsFound([T_DOUBLE_COLON, T_NEW, T_INSTANCEOF]);
+        return $tokens->isTokenKindFound(\T_STATIC)
+            && $tokens->isAnyTokenKindsFound(self::CLASSY_TYPES)
+            && $tokens->isAnyTokenKindsFound([\T_DOUBLE_COLON, \T_NEW, \T_INSTANCEOF]);
     }
 
     /**
      * {@inheritdoc}
      *
-     * Must run after FinalInternalClassFixer, FunctionToConstantFixer, PhpUnitTestCaseStaticMethodCallsFixer.
+     * Must run after FinalClassFixer, FinalInternalClassFixer, FunctionToConstantFixer, PhpUnitTestCaseStaticMethodCallsFixer.
      */
-    public function getPriority()
+    public function getPriority(): int
     {
         return -10;
     }
 
-    /**
-     * {@inheritdoc}
-     */
-    protected function applyFix(\SplFileInfo $file, Tokens $tokens)
+    protected function applyFix(\SplFileInfo $file, Tokens $tokens): void
     {
-        $this->tokensAnalyzer = $tokensAnalyzer = new TokensAnalyzer($tokens);
+        $this->tokensAnalyzer = new TokensAnalyzer($tokens);
+        $classyIndex = $tokens->getNextTokenOfKind(0, self::CLASSY_TOKENS_OF_INTEREST);
 
-        $classIndex = $tokens->getNextTokenOfKind(0, [[T_CLASS]]);
+        while (null !== $classyIndex) {
+            if ($tokens[$classyIndex]->isGivenKind(\T_CLASS)) {
+                $modifiers = $this->tokensAnalyzer->getClassyModifiers($classyIndex);
 
-        while (null !== $classIndex) {
-            if (
-                $tokens[$tokens->getPrevMeaningfulToken($classIndex)]->isGivenKind(T_FINAL)
-                || $tokensAnalyzer->isAnonymousClass($classIndex)
-            ) {
-                $classIndex = $this->fixClass($tokens, $classIndex);
+                if (
+                    isset($modifiers['final'])
+                    || $this->tokensAnalyzer->isAnonymousClass($classyIndex)
+                ) {
+                    $classyIndex = $this->fixClassy($tokens, $classyIndex);
+                }
+            } else {
+                $classyIndex = $this->fixClassy($tokens, $classyIndex);
             }
 
-            $classIndex = $tokens->getNextTokenOfKind($classIndex, [[T_CLASS]]);
+            $classyIndex = $tokens->getNextTokenOfKind($classyIndex, self::CLASSY_TOKENS_OF_INTEREST);
         }
     }
 
-    /**
-     * @param int $index
-     *
-     * @return int
-     */
-    private function fixClass(Tokens $tokens, $index)
+    private function fixClassy(Tokens $tokens, int $index): int
     {
         $index = $tokens->getNextTokenOfKind($index, ['{']);
         $classOpenCount = 1;
@@ -155,7 +177,7 @@ $a = new class() {
                 continue;
             }
 
-            if ($tokens[$index]->isGivenKind(T_FUNCTION)) {
+            if ($tokens[$index]->isGivenKind(\T_FUNCTION)) {
                 // do not fix inside lambda
                 if ($this->tokensAnalyzer->isLambda($index)) {
                     // figure out where the lambda starts
@@ -163,13 +185,13 @@ $a = new class() {
                     $openCount = 1;
 
                     do {
-                        $index = $tokens->getNextTokenOfKind($index, ['}', '{', [T_CLASS]]);
+                        $index = $tokens->getNextTokenOfKind($index, ['}', '{', [\T_CLASS]]);
                         if ($tokens[$index]->equals('}')) {
                             --$openCount;
                         } elseif ($tokens[$index]->equals('{')) {
                             ++$openCount;
                         } else {
-                            $index = $this->fixClass($tokens, $index);
+                            $index = $this->fixClassy($tokens, $index);
                         }
                     } while ($openCount > 0);
                 }
@@ -177,28 +199,28 @@ $a = new class() {
                 continue;
             }
 
-            if ($tokens[$index]->isGivenKind([T_NEW, T_INSTANCEOF])) {
+            if ($tokens[$index]->isGivenKind([\T_NEW, \T_INSTANCEOF])) {
                 $index = $tokens->getNextMeaningfulToken($index);
 
-                if ($tokens[$index]->isGivenKind(T_STATIC)) {
-                    $tokens[$index] = new Token([T_STRING, 'self']);
+                if ($tokens[$index]->isGivenKind(\T_STATIC)) {
+                    $tokens[$index] = new Token([\T_STRING, 'self']);
                 }
 
                 continue;
             }
 
-            if (!$tokens[$index]->isGivenKind(T_STATIC)) {
+            if (!$tokens[$index]->isGivenKind(\T_STATIC)) {
                 continue;
             }
 
             $staticIndex = $index;
             $index = $tokens->getNextMeaningfulToken($index);
 
-            if (!$tokens[$index]->isGivenKind(T_DOUBLE_COLON)) {
+            if (!$tokens[$index]->isGivenKind(\T_DOUBLE_COLON)) {
                 continue;
             }
 
-            $tokens[$staticIndex] = new Token([T_STRING, 'self']);
+            $tokens[$staticIndex] = new Token([\T_STRING, 'self']);
         }
 
         return $index;

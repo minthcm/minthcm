@@ -1,0 +1,13 @@
+--- ../bootstrap.php
++++ ../bootstrap.php
+@@ -1390,7 +1390,9 @@
+ if (!function_exists('imap2_8bit')) {
+     function imap2_8bit($string)
+     {
+-        return function_exists('imap_8bit') ? imap_8bit($string) : Polyfill::convert8bit($string);
++        // MintHCM #188326 START - function_exists() is true for our own polyfill above, causing infinite recursion without ext-imap
++        return IMAP2_RETROFIT_MODE ? imap_8bit($string) : Polyfill::convert8bit($string);
++        // MintHCM #188326 END
+     }
+ }
+ 

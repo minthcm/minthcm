@@ -88,6 +88,7 @@ return CustomLoader::mergeCustomArray([
             new DateInterval('PT1H')
         );
 
+
         return $server;
     },
     ResourceServer::class => static function (Container $container) {

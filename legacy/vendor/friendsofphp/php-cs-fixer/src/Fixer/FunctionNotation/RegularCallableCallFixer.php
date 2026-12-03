@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 /*
  * This file is part of PHP CS Fixer.
  *
@@ -15,8 +17,7 @@ namespace PhpCsFixer\Fixer\FunctionNotation;
 use PhpCsFixer\AbstractFixer;
 use PhpCsFixer\FixerDefinition\CodeSample;
 use PhpCsFixer\FixerDefinition\FixerDefinition;
-use PhpCsFixer\FixerDefinition\VersionSpecification;
-use PhpCsFixer\FixerDefinition\VersionSpecificCodeSample;
+use PhpCsFixer\FixerDefinition\FixerDefinitionInterface;
 use PhpCsFixer\Tokenizer\Analyzer\ArgumentsAnalyzer;
 use PhpCsFixer\Tokenizer\Analyzer\FunctionsAnalyzer;
 use PhpCsFixer\Tokenizer\Token;
@@ -24,63 +25,70 @@ use PhpCsFixer\Tokenizer\Tokens;
 
 /**
  * @author Dariusz Rumiński <dariusz.ruminski@gmail.com>
+ *
+ * @no-named-arguments Parameter names are not covered by the backward compatibility promise.
  */
 final class RegularCallableCallFixer extends AbstractFixer
 {
-    /**
-     * {@inheritdoc}
-     */
-    public function getDefinition()
+    public function getDefinition(): FixerDefinitionInterface
     {
         return new FixerDefinition(
             'Callables must be called without using `call_user_func*` when possible.',
             [
                 new CodeSample(
-                    '<?php
-    call_user_func("var_dump", 1, 2);
+                    <<<'PHP'
+                        <?php
+                            call_user_func("var_dump", 1, 2);
 
-    call_user_func("Bar\Baz::d", 1, 2);
+                            call_user_func("Bar\Baz::d", 1, 2);
 
-    call_user_func_array($callback, [1, 2]);
-'
+                            call_user_func_array($callback, [1, 2]);
+
+                        PHP,
                 ),
-                new VersionSpecificCodeSample(
-                    '<?php
-call_user_func(function ($a, $b) { var_dump($a, $b); }, 1, 2);
+                new CodeSample(
+                    <<<'PHP'
+                        <?php
+                        call_user_func(function ($a, $b) { var_dump($a, $b); }, 1, 2);
 
-call_user_func(static function ($a, $b) { var_dump($a, $b); }, 1, 2);
-',
-                    new VersionSpecification(70000)
+                        call_user_func(static function ($a, $b) { var_dump($a, $b); }, 1, 2);
+
+                        PHP,
                 ),
             ],
             null,
-            'Risky when the `call_user_func` or `call_user_func_array` function is overridden or when are used in constructions that should be avoided, like `call_user_func_array(\'foo\', [\'bar\' => \'baz\'])` or `call_user_func($foo, $foo = \'bar\')`.'
+            'Risky when the `call_user_func` or `call_user_func_array` function is overridden or when are used in constructions that should be avoided, like `call_user_func_array(\'foo\', [\'bar\' => \'baz\'])` or `call_user_func($foo, $foo = \'bar\')`.',
         );
     }
 
     /**
      * {@inheritdoc}
+     *
+     * Must run before NativeFunctionInvocationFixer.
+     * Must run after NoBinaryStringFixer, NoUselessConcatOperatorFixer.
      */
-    public function isCandidate(Tokens $tokens)
+    public function getPriority(): int
     {
-        return $tokens->isTokenKindFound(T_STRING);
+        return 2;
     }
 
-    public function isRisky()
+    public function isCandidate(Tokens $tokens): bool
+    {
+        return $tokens->isTokenKindFound(\T_STRING);
+    }
+
+    public function isRisky(): bool
     {
         return true;
     }
 
-    /**
-     * {@inheritdoc}
-     */
-    protected function applyFix(\SplFileInfo $file, Tokens $tokens)
+    protected function applyFix(\SplFileInfo $file, Tokens $tokens): void
     {
         $functionsAnalyzer = new FunctionsAnalyzer();
         $argumentsAnalyzer = new ArgumentsAnalyzer();
 
         for ($index = $tokens->count() - 1; $index > 0; --$index) {
-            if (!$tokens[$index]->equalsAny([[T_STRING, 'call_user_func'], [T_STRING, 'call_user_func_array']], false)) {
+            if (!$tokens[$index]->equalsAny([[\T_STRING, 'call_user_func'], [\T_STRING, 'call_user_func_array']], false)) {
                 continue;
             }
 
@@ -101,21 +109,27 @@ call_user_func(static function ($a, $b) { var_dump($a, $b); }, 1, 2);
     }
 
     /**
-     * @param int $index
+     * @param non-empty-array<int, int> $arguments
      */
-    private function processCall(Tokens $tokens, $index, array $arguments)
+    private function processCall(Tokens $tokens, int $index, array $arguments): void
     {
         $firstArgIndex = $tokens->getNextMeaningfulToken(
-            $tokens->getNextMeaningfulToken($index)
+            $tokens->getNextMeaningfulToken($index),
         );
 
-        /** @var Token $firstArgToken */
         $firstArgToken = $tokens[$firstArgIndex];
 
-        if ($firstArgToken->isGivenKind(T_CONSTANT_ENCAPSED_STRING)) {
+        if ($firstArgToken->isGivenKind(\T_CONSTANT_ENCAPSED_STRING)) {
             $afterFirstArgIndex = $tokens->getNextMeaningfulToken($firstArgIndex);
+
             if (!$tokens[$afterFirstArgIndex]->equalsAny([',', ')'])) {
                 return; // first argument is an expression like `call_user_func("foo"."bar", ...)`, not supported!
+            }
+
+            $firstArgTokenContent = $firstArgToken->getContent();
+
+            if (!$this->isValidFunctionInvoke($firstArgTokenContent)) {
+                return;
             }
 
             $newCallTokens = Tokens::fromCode('<?php '.substr(str_replace('\\\\', '\\', $firstArgToken->getContent()), 1, -1).'();');
@@ -125,19 +139,23 @@ call_user_func(static function ($a, $b) { var_dump($a, $b); }, 1, 2);
             $newCallTokens->clearEmptyTokens();
 
             $this->replaceCallUserFuncWithCallback($tokens, $index, $newCallTokens, $firstArgIndex, $firstArgIndex);
-        } elseif ($firstArgToken->isGivenKind([T_FUNCTION, T_STATIC])) {
-            if (\PHP_VERSION_ID >= 70000) {
-                $firstArgEndIndex = $tokens->findBlockEnd(
-                    Tokens::BLOCK_TYPE_CURLY_BRACE,
-                    $tokens->getNextTokenOfKind($firstArgIndex, ['{'])
-                );
+        } elseif (
+            $firstArgToken->isGivenKind(\T_FUNCTION)
+            || (
+                $firstArgToken->isGivenKind(\T_STATIC)
+                && $tokens[$tokens->getNextMeaningfulToken($firstArgIndex)]->isGivenKind(\T_FUNCTION)
+            )
+        ) {
+            $firstArgEndIndex = $tokens->findBlockEnd(
+                Tokens::BLOCK_TYPE_CURLY_BRACE,
+                $tokens->getNextTokenOfKind($firstArgIndex, ['{']),
+            );
 
-                $newCallTokens = $this->getTokensSubcollection($tokens, $firstArgIndex, $firstArgEndIndex);
-                $newCallTokens->insertAt($newCallTokens->count(), new Token(')'));
-                $newCallTokens->insertAt(0, new Token('('));
-                $this->replaceCallUserFuncWithCallback($tokens, $index, $newCallTokens, $firstArgIndex, $firstArgEndIndex);
-            }
-        } elseif ($firstArgToken->isGivenKind(T_VARIABLE)) {
+            $newCallTokens = $this->getTokensSubcollection($tokens, $firstArgIndex, $firstArgEndIndex);
+            $newCallTokens->insertAt($newCallTokens->count(), new Token(')'));
+            $newCallTokens->insertAt(0, new Token('('));
+            $this->replaceCallUserFuncWithCallback($tokens, $index, $newCallTokens, $firstArgIndex, $firstArgEndIndex);
+        } elseif ($firstArgToken->isGivenKind(\T_VARIABLE)) {
             $firstArgEndIndex = reset($arguments);
 
             // check if the same variable is used multiple times and if so do not fix
@@ -160,7 +178,7 @@ call_user_func(static function ($a, $b) { var_dump($a, $b); }, 1, 2);
             $complex = false;
 
             for ($newCallIndex = \count($newCallTokens) - 1; $newCallIndex >= 0; --$newCallIndex) {
-                if ($newCallTokens[$newCallIndex]->isGivenKind([T_WHITESPACE, T_COMMENT, T_DOC_COMMENT, T_VARIABLE])) {
+                if ($newCallTokens[$newCallIndex]->isGivenKind([\T_WHITESPACE, \T_COMMENT, \T_DOC_COMMENT, \T_VARIABLE])) {
                     continue;
                 }
 
@@ -178,10 +196,6 @@ call_user_func(static function ($a, $b) { var_dump($a, $b); }, 1, 2);
             }
 
             if ($complex) {
-                if (\PHP_VERSION_ID < 70000) {
-                    return;
-                }
-
                 $newCallTokens->insertAt($newCallTokens->count(), new Token(')'));
                 $newCallTokens->insertAt(0, new Token('('));
             }
@@ -189,24 +203,19 @@ call_user_func(static function ($a, $b) { var_dump($a, $b); }, 1, 2);
         }
     }
 
-    /**
-     * @param int $callIndex
-     * @param int $firstArgStartIndex
-     * @param int $firstArgEndIndex
-     */
-    private function replaceCallUserFuncWithCallback(Tokens $tokens, $callIndex, Tokens $newCallTokens, $firstArgStartIndex, $firstArgEndIndex)
+    private function replaceCallUserFuncWithCallback(Tokens $tokens, int $callIndex, Tokens $newCallTokens, int $firstArgStartIndex, int $firstArgEndIndex): void
     {
-        $tokens->clearRange($firstArgStartIndex, $firstArgEndIndex); // FRS end?
+        $tokens->clearRange($firstArgStartIndex, $firstArgEndIndex);
 
         $afterFirstArgIndex = $tokens->getNextMeaningfulToken($firstArgEndIndex);
         $afterFirstArgToken = $tokens[$afterFirstArgIndex];
 
         if ($afterFirstArgToken->equals(',')) {
-            $useEllipsis = $tokens[$callIndex]->equals([T_STRING, 'call_user_func_array']);
+            $useEllipsis = $tokens[$callIndex]->equals([\T_STRING, 'call_user_func_array'], false);
 
             if ($useEllipsis) {
                 $secondArgIndex = $tokens->getNextMeaningfulToken($afterFirstArgIndex);
-                $tokens->insertAt($secondArgIndex, new Token([T_ELLIPSIS, '...']));
+                $tokens->insertAt($secondArgIndex, new Token([\T_ELLIPSIS, '...']));
             }
 
             $tokens->clearAt($afterFirstArgIndex);
@@ -214,25 +223,38 @@ call_user_func(static function ($a, $b) { var_dump($a, $b); }, 1, 2);
         }
 
         $tokens->overrideRange($callIndex, $callIndex, $newCallTokens);
-
         $prevIndex = $tokens->getPrevMeaningfulToken($callIndex);
 
-        if ($tokens[$prevIndex]->isGivenKind(T_NS_SEPARATOR)) {
+        if ($tokens[$prevIndex]->isGivenKind(\T_NS_SEPARATOR)) {
             $tokens->clearTokenAndMergeSurroundingWhitespace($prevIndex);
         }
     }
 
-    private function getTokensSubcollection(Tokens $tokens, $indexStart, $indexEnd)
+    private function getTokensSubcollection(Tokens $tokens, int $indexStart, int $indexEnd): Tokens
     {
         $size = $indexEnd - $indexStart + 1;
-        $subcollection = new Tokens($size);
+        $subCollection = new Tokens($size);
 
         for ($i = 0; $i < $size; ++$i) {
-            /** @var Token $toClone */
             $toClone = $tokens[$i + $indexStart];
-            $subcollection[$i] = clone $toClone;
+            $subCollection[$i] = clone $toClone;
         }
 
-        return $subcollection;
+        return $subCollection;
+    }
+
+    private function isValidFunctionInvoke(string $name): bool
+    {
+        if (\strlen($name) < 3 || 'b' === $name[0] || 'B' === $name[0]) {
+            return false;
+        }
+
+        $name = substr($name, 1, -1);
+
+        if ($name !== trim($name)) {
+            return false;
+        }
+
+        return true;
     }
 }

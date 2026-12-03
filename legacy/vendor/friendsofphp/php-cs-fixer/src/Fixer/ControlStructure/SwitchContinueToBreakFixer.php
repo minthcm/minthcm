@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 /*
  * This file is part of PHP CS Fixer.
  *
@@ -15,49 +17,57 @@ namespace PhpCsFixer\Fixer\ControlStructure;
 use PhpCsFixer\AbstractFixer;
 use PhpCsFixer\FixerDefinition\CodeSample;
 use PhpCsFixer\FixerDefinition\FixerDefinition;
+use PhpCsFixer\FixerDefinition\FixerDefinitionInterface;
 use PhpCsFixer\Preg;
 use PhpCsFixer\Tokenizer\Token;
 use PhpCsFixer\Tokenizer\Tokens;
 
+/**
+ * @no-named-arguments Parameter names are not covered by the backward compatibility promise.
+ */
 final class SwitchContinueToBreakFixer extends AbstractFixer
 {
-    private $switchLevels = [];
-
     /**
-     * {@inheritdoc}
+     * @var list<int>
      */
-    public function getDefinition()
+    private array $switchLevels = [];
+
+    public function getDefinition(): FixerDefinitionInterface
     {
         return new FixerDefinition(
             'Switch case must not be ended with `continue` but with `break`.',
             [
                 new CodeSample(
-                    '<?php
-switch ($foo) {
-    case 1:
-        continue;
-}
-'
+                    <<<'PHP'
+                        <?php
+                        switch ($foo) {
+                            case 1:
+                                continue;
+                        }
+
+                        PHP,
                 ),
                 new CodeSample(
-                    '<?php
-switch ($foo) {
-    case 1:
-        while($bar) {
-            do {
-                continue 3;
-            } while(false);
+                    <<<'PHP'
+                        <?php
+                        switch ($foo) {
+                            case 1:
+                                while($bar) {
+                                    do {
+                                        continue 3;
+                                    } while(false);
 
-            if ($foo + 1 > 3) {
-                continue;
-            }
+                                    if ($foo + 1 > 3) {
+                                        continue;
+                                    }
 
-            continue 2;
-        }
-}
-'
+                                    continue 2;
+                                }
+                        }
+
+                        PHP,
                 ),
-            ]
+            ],
         );
     }
 
@@ -66,23 +76,17 @@ switch ($foo) {
      *
      * Must run after NoAlternativeSyntaxFixer.
      */
-    public function getPriority()
+    public function getPriority(): int
     {
         return 0;
     }
 
-    /**
-     * {@inheritdoc}
-     */
-    public function isCandidate(Tokens $tokens)
+    public function isCandidate(Tokens $tokens): bool
     {
-        return $tokens->isAllTokenKindsFound([T_SWITCH, T_CONTINUE, T_LNUMBER]) && !$tokens->hasAlternativeSyntax();
+        return $tokens->isAllTokenKindsFound([\T_SWITCH, \T_CONTINUE]) && !$tokens->hasAlternativeSyntax();
     }
 
-    /**
-     * {@inheritdoc}
-     */
-    protected function applyFix(\SplFileInfo $file, Tokens $tokens)
+    protected function applyFix(\SplFileInfo $file, Tokens $tokens): void
     {
         $count = \count($tokens);
 
@@ -92,21 +96,17 @@ switch ($foo) {
     }
 
     /**
-     * @param int  $index
-     * @param int  $depth      >= 0
-     * @param bool $isInSwitch
-     *
-     * @return int
+     * @param int $depth >= 0
      */
-    private function doFix(Tokens $tokens, $index, $depth, $isInSwitch)
+    private function doFix(Tokens $tokens, int $index, int $depth, bool $isInSwitch): int
     {
         $token = $tokens[$index];
 
-        if ($token->isGivenKind([T_FOREACH, T_FOR, T_WHILE])) {
+        if ($token->isGivenKind([\T_FOREACH, \T_FOR, \T_WHILE])) {
             // go to first `(`, go to its close ')', go to first of '{', ';', '? >'
             $index = $tokens->getNextTokenOfKind($index, ['(']);
             $index = $tokens->getNextTokenOfKind($index, [')']);
-            $index = $tokens->getNextTokenOfKind($index, ['{', ';', [T_CLOSE_TAG]]);
+            $index = $tokens->getNextTokenOfKind($index, ['{', ';', [\T_CLOSE_TAG]]);
 
             if (!$tokens[$index]->equals('{')) {
                 return $index;
@@ -115,28 +115,22 @@ switch ($foo) {
             return $this->fixInLoop($tokens, $index, $depth + 1);
         }
 
-        if ($token->isGivenKind(T_DO)) {
+        if ($token->isGivenKind(\T_DO)) {
             return $this->fixInLoop($tokens, $tokens->getNextTokenOfKind($index, ['{']), $depth + 1);
         }
 
-        if ($token->isGivenKind(T_SWITCH)) {
+        if ($token->isGivenKind(\T_SWITCH)) {
             return $this->fixInSwitch($tokens, $index, $depth + 1);
         }
 
-        if ($token->isGivenKind(T_CONTINUE)) {
+        if ($token->isGivenKind(\T_CONTINUE)) {
             return $this->fixContinueWhenActsAsBreak($tokens, $index, $isInSwitch, $depth);
         }
 
         return $index;
     }
 
-    /**
-     * @param int $switchIndex
-     * @param int $depth
-     *
-     * @return int
-     */
-    private function fixInSwitch(Tokens $tokens, $switchIndex, $depth)
+    private function fixInSwitch(Tokens $tokens, int $switchIndex, int $depth): int
     {
         $this->switchLevels[] = $depth;
 
@@ -155,17 +149,11 @@ switch ($foo) {
         return $closeIndex;
     }
 
-    /**
-     * @param int $openIndex
-     * @param int $depth
-     *
-     * @return int
-     */
-    private function fixInLoop(Tokens $tokens, $openIndex, $depth)
+    private function fixInLoop(Tokens $tokens, int $openIndex, int $depth): int
     {
         $openCount = 1;
 
-        do {
+        while (true) {
             ++$openIndex;
             $token = $tokens[$openIndex];
 
@@ -186,19 +174,12 @@ switch ($foo) {
             }
 
             $openIndex = $this->doFix($tokens, $openIndex, $depth, false);
-        } while (true);
+        }
 
         return $openIndex;
     }
 
-    /**
-     * @param int  $continueIndex
-     * @param bool $isInSwitch
-     * @param int  $depth
-     *
-     * @return int
-     */
-    private function fixContinueWhenActsAsBreak(Tokens $tokens, $continueIndex, $isInSwitch, $depth)
+    private function fixContinueWhenActsAsBreak(Tokens $tokens, int $continueIndex, bool $isInSwitch, int $depth): int
     {
         $followingContinueIndex = $tokens->getNextMeaningfulToken($continueIndex);
         $followingContinueToken = $tokens[$followingContinueIndex];
@@ -209,7 +190,7 @@ switch ($foo) {
             return $followingContinueIndex;
         }
 
-        if (!$followingContinueToken->isGivenKind(T_LNUMBER)) {
+        if (!$followingContinueToken->isGivenKind(\T_LNUMBER)) {
             return $followingContinueIndex;
         }
 
@@ -230,13 +211,13 @@ switch ($foo) {
             $jump = bindec($jump); // binary - 0b1
         } elseif (\strlen($jump) > 1 && '0' === $jump[0]) {
             $jump = octdec($jump); // octal 01
-        } elseif (1 === Preg::match('#^\d+$#', $jump)) { // positive int
+        } elseif (Preg::match('#^\d+$#', $jump)) { // positive int
             $jump = (float) $jump; // cast to float, might be a number bigger than PHP max. int value
         } else {
             return $afterFollowingContinueIndex; // cannot process value, ignore
         }
 
-        if ($jump > PHP_INT_MAX) {
+        if ($jump > \PHP_INT_MAX) {
             return $afterFollowingContinueIndex; // cannot process value, ignore
         }
 
@@ -259,11 +240,8 @@ switch ($foo) {
         return $afterFollowingContinueIndex;
     }
 
-    /**
-     * @param int $index
-     */
-    private function replaceContinueWithBreakToken(Tokens $tokens, $index)
+    private function replaceContinueWithBreakToken(Tokens $tokens, int $index): void
     {
-        $tokens[$index] = new Token([T_BREAK, 'break']);
+        $tokens[$index] = new Token([\T_BREAK, 'break']);
     }
 }

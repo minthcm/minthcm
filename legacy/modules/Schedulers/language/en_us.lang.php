@@ -60,7 +60,6 @@ $mod_strings = array(
    'LBL_OOTB_SEND_EMAIL_REMINDERS' => 'Run Email Reminder Notifications',
    'LBL_OOTB_CLEANUP_QUEUE' => 'Clean Jobs Queue',
    'LBL_OOTB_REMOVE_DOCUMENTS_FROM_FS' => 'Removal of documents from filesystem',
-   'LBL_OOTB_GOOGLE_CAL_SYNC' => 'Google Calendar Sync',
    'LBL_OOTB_ELASTIC_INDEX_MISSING' => 'Index missing elasticsearch records',
    'LBL_OOTB_ELASTIC_INDEX' => 'Perform Elasticsearch Index',
 
@@ -158,7 +157,6 @@ $mod_strings = array(
    'LBL_PROCESSAOW_WORKFLOW' => 'Process AOW Workflow',
    'LBL_RUNELASTICSEARCHINDEXERSCHEDULER' => 'Elasticsearch indexer',
    'LBL_SCHEDULER_TIMES' => 'Scheduler Times',
-   'LBL_SYNCGOOGLECALENDAR' => 'Sync Google Calendars',
    'LBL_SPENT_TIMES_WITHOUT_WORK_SCHEDULE_NOTIFICATION_SUBJECT' => "Spent times without working schedules found!",
    'LBL_SPENT_TIMES_WITHOUT_WORK_SCHEDULE_NOTIFICATION_BODY' => "Spent times without working schedules found! ",
    'LBL_INVALID_SPENT_TIMES_NOTIFICATION_SUBJECT' => "Invalid Spent times found!",

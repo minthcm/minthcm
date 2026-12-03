@@ -49,6 +49,7 @@ if (!defined('sugarEntry') || !sugarEntry) {
 
 use LoggerManager;
 use Monolog\Handler\AbstractProcessingHandler;
+use Monolog\LogRecord;
 
 /**
  * Integrates Monolog with the LoggerManager.
@@ -60,10 +61,10 @@ class SugarLoggerHandler extends AbstractProcessingHandler
     /**
      * Writes the record down to the log of the implementing handler
      *
-     * @param  array $record
+     * @param array|LogRecord $record
      * @return void
      */
-    protected function write(array $record): void // MintHCM #137532
+    protected function write(array|LogRecord $record): void // MintHCM #137532
     {
         $logger = LoggerManager::getLogger();
 

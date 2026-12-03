@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 /*
  * This file is part of PHP CS Fixer.
  *
@@ -12,204 +14,182 @@
 
 namespace PhpCsFixer;
 
+use PhpCsFixer\Config\RuleCustomisationPolicyAwareConfigInterface;
+use PhpCsFixer\Config\RuleCustomisationPolicyInterface;
 use PhpCsFixer\Fixer\FixerInterface;
+use PhpCsFixer\RuleSet\RuleSetDefinitionInterface;
+use PhpCsFixer\Runner\Parallel\ParallelConfig;
+use PhpCsFixer\Runner\Parallel\ParallelConfigFactory;
 
 /**
  * @author Fabien Potencier <fabien@symfony.com>
  * @author Katsuhiro Ogawa <ko.fivestar@gmail.com>
  * @author Dariusz Rumiński <dariusz.ruminski@gmail.com>
+ *
+ * @no-named-arguments Parameter names are not covered by the backward compatibility promise.
+ *
+ * @api-extendable
  */
-class Config implements ConfigInterface
+class Config implements ConfigInterface, ParallelAwareConfigInterface, UnsupportedPhpVersionAllowedConfigInterface, CustomRulesetsAwareConfigInterface, RuleCustomisationPolicyAwareConfigInterface
 {
     /**
-     * @var string
+     * @var non-empty-string
      */
-    private $cacheFile = '.php_cs.cache';
+    private string $cacheFile = '.php-cs-fixer.cache';
 
     /**
-     * @var FixerInterface[]
+     * @var list<FixerInterface>
      */
-    private $customFixers = [];
+    private array $customFixers = [];
 
     /**
-     * @var null|iterable
+     * @var array<string, RuleSetDefinitionInterface>
      */
-    private $finder;
+    private array $customRuleSets = [];
 
     /**
-     * @var string
+     * @var null|iterable<\SplFileInfo>
      */
-    private $format = 'txt';
+    private ?iterable $finder = null;
+
+    private string $format;
+
+    private bool $hideProgress = false;
 
     /**
-     * @var bool
+     * @var non-empty-string
      */
-    private $hideProgress = false;
+    private string $indent = '    ';
+
+    private bool $isRiskyAllowed = false;
 
     /**
-     * @var string
+     * @var non-empty-string
      */
-    private $indent = '    ';
+    private string $lineEnding = "\n";
+
+    private string $name;
+
+    private ParallelConfig $parallelConfig;
+
+    private ?string $phpExecutable = null;
 
     /**
-     * @var bool
-     */
-    private $isRiskyAllowed = false;
-
-    /**
-     * @var string
-     */
-    private $lineEnding = "\n";
-
-    /**
-     * @var string
-     */
-    private $name;
-
-    /**
-     * @var null|string
-     */
-    private $phpExecutable;
-
-    /**
-     * @var array
-     */
-    private $rules = ['@PSR2' => true];
-
-    /**
-     * @var bool
-     */
-    private $usingCache = true;
-
-    public function __construct($name = 'default')
-    {
-        $this->name = $name;
-    }
-
-    /**
-     * @return static
+     * @TODO: 4.0 - update to @PER
      *
-     * @deprecated since 2.17
+     * @var array<string, array<string, mixed>|bool>
      */
-    public static function create()
-    {
-        Utils::triggerDeprecation(new \RuntimeException(__METHOD__.' is deprecated since 2.17 and will be removed in 3.0, use the constructor instead.'));
+    private array $rules;
 
-        return new static();
+    private bool $usingCache = true;
+
+    private bool $isUnsupportedPhpVersionAllowed = false;
+
+    private ?RuleCustomisationPolicyInterface $ruleCustomisationPolicy = null;
+
+    public function __construct(string $name = 'default')
+    {
+        $this->name = $name.(Future::isFutureModeEnabled() ? ' (future mode)' : '');
+        $this->rules = Future::getV4OrV3(['@PER-CS' => true], ['@PSR12' => true]); // @TODO 4.0 | 3.x switch to '@auto' for v4
+        $this->format = Future::getV4OrV3('@auto', 'txt');
+        $this->parallelConfig = ParallelConfigFactory::detect();
+
+        // @TODO 4.0 cleanup
+        if (false !== getenv('PHP_CS_FIXER_IGNORE_ENV')) {
+            $this->isUnsupportedPhpVersionAllowed = filter_var(getenv('PHP_CS_FIXER_IGNORE_ENV'), \FILTER_VALIDATE_BOOL);
+        }
     }
 
     /**
-     * {@inheritdoc}
+     * @return non-empty-string
      */
-    public function getCacheFile()
+    public function getCacheFile(): string
     {
         return $this->cacheFile;
     }
 
-    /**
-     * {@inheritdoc}
-     */
-    public function getCustomFixers()
+    public function getCustomFixers(): array
     {
         return $this->customFixers;
     }
 
-    /**
-     * @return Finder
-     */
-    public function getFinder()
+    public function getCustomRuleSets(): array
     {
-        if (null === $this->finder) {
-            $this->finder = new Finder();
-        }
+        return array_values($this->customRuleSets);
+    }
+
+    /**
+     * @return iterable<\SplFileInfo>
+     */
+    public function getFinder(): iterable
+    {
+        $this->finder ??= new Finder();
 
         return $this->finder;
     }
 
-    /**
-     * {@inheritdoc}
-     */
-    public function getFormat()
+    public function getFormat(): string
     {
         return $this->format;
     }
 
-    /**
-     * {@inheritdoc}
-     */
-    public function getHideProgress()
+    public function getHideProgress(): bool
     {
         return $this->hideProgress;
     }
 
-    /**
-     * {@inheritdoc}
-     */
-    public function getIndent()
+    public function getIndent(): string
     {
         return $this->indent;
     }
 
-    /**
-     * {@inheritdoc}
-     */
-    public function getLineEnding()
+    public function getLineEnding(): string
     {
         return $this->lineEnding;
     }
 
-    /**
-     * {@inheritdoc}
-     */
-    public function getName()
+    public function getName(): string
     {
         return $this->name;
     }
 
-    /**
-     * {@inheritdoc}
-     */
-    public function getPhpExecutable()
+    public function getParallelConfig(): ParallelConfig
+    {
+        return $this->parallelConfig;
+    }
+
+    public function getPhpExecutable(): ?string
     {
         return $this->phpExecutable;
     }
 
-    /**
-     * {@inheritdoc}
-     */
-    public function getRiskyAllowed()
+    public function getRiskyAllowed(): bool
     {
         return $this->isRiskyAllowed;
     }
 
-    /**
-     * {@inheritdoc}
-     */
-    public function getRules()
+    public function getRules(): array
     {
         return $this->rules;
     }
 
-    /**
-     * {@inheritdoc}
-     */
-    public function getUsingCache()
+    public function getUsingCache(): bool
     {
         return $this->usingCache;
     }
 
-    /**
-     * {@inheritdoc}
-     */
-    public function registerCustomFixers($fixers)
+    public function getUnsupportedPhpVersionAllowed(): bool
     {
-        if (false === \is_array($fixers) && false === $fixers instanceof \Traversable) {
-            throw new \InvalidArgumentException(sprintf(
-                'Argument must be an array or a Traversable, got "%s".',
-                \is_object($fixers) ? \get_class($fixers) : \gettype($fixers)
-            ));
-        }
+        return $this->isUnsupportedPhpVersionAllowed;
+    }
 
+    public function getRuleCustomisationPolicy(): ?RuleCustomisationPolicyInterface
+    {
+        return $this->ruleCustomisationPolicy;
+    }
+
+    public function registerCustomFixers(iterable $fixers): ConfigInterface
+    {
         foreach ($fixers as $fixer) {
             $this->addCustomFixer($fixer);
         }
@@ -218,46 +198,42 @@ class Config implements ConfigInterface
     }
 
     /**
-     * {@inheritdoc}
+     * @param list<RuleSetDefinitionInterface> $ruleSets
      */
-    public function setCacheFile($cacheFile)
+    public function registerCustomRuleSets(array $ruleSets): ConfigInterface
+    {
+        foreach ($ruleSets as $ruleset) {
+            $this->customRuleSets[$ruleset->getName()] = $ruleset;
+        }
+
+        return $this;
+    }
+
+    /**
+     * @param non-empty-string $cacheFile
+     */
+    public function setCacheFile(string $cacheFile): ConfigInterface
     {
         $this->cacheFile = $cacheFile;
 
         return $this;
     }
 
-    /**
-     * {@inheritdoc}
-     */
-    public function setFinder($finder)
+    public function setFinder(iterable $finder): ConfigInterface
     {
-        if (false === \is_array($finder) && false === $finder instanceof \Traversable) {
-            throw new \InvalidArgumentException(sprintf(
-                'Argument must be an array or a Traversable, got "%s".',
-                \is_object($finder) ? \get_class($finder) : \gettype($finder)
-            ));
-        }
-
         $this->finder = $finder;
 
         return $this;
     }
 
-    /**
-     * {@inheritdoc}
-     */
-    public function setFormat($format)
+    public function setFormat(string $format): ConfigInterface
     {
         $this->format = $format;
 
         return $this;
     }
 
-    /**
-     * {@inheritdoc}
-     */
-    public function setHideProgress($hideProgress)
+    public function setHideProgress(bool $hideProgress): ConfigInterface
     {
         $this->hideProgress = $hideProgress;
 
@@ -265,9 +241,9 @@ class Config implements ConfigInterface
     }
 
     /**
-     * {@inheritdoc}
+     * @param non-empty-string $indent
      */
-    public function setIndent($indent)
+    public function setIndent(string $indent): ConfigInterface
     {
         $this->indent = $indent;
 
@@ -275,56 +251,70 @@ class Config implements ConfigInterface
     }
 
     /**
-     * {@inheritdoc}
+     * @param non-empty-string $lineEnding
      */
-    public function setLineEnding($lineEnding)
+    public function setLineEnding(string $lineEnding): ConfigInterface
     {
         $this->lineEnding = $lineEnding;
 
         return $this;
     }
 
-    /**
-     * {@inheritdoc}
-     */
-    public function setPhpExecutable($phpExecutable)
+    public function setParallelConfig(ParallelConfig $config): ConfigInterface
+    {
+        $this->parallelConfig = $config;
+
+        return $this;
+    }
+
+    public function setPhpExecutable(?string $phpExecutable): ConfigInterface
     {
         $this->phpExecutable = $phpExecutable;
 
         return $this;
     }
 
-    /**
-     * {@inheritdoc}
-     */
-    public function setRiskyAllowed($isRiskyAllowed)
+    public function setRiskyAllowed(bool $isRiskyAllowed): ConfigInterface
     {
         $this->isRiskyAllowed = $isRiskyAllowed;
 
         return $this;
     }
 
-    /**
-     * {@inheritdoc}
-     */
-    public function setRules(array $rules)
+    public function setRules(array $rules): ConfigInterface
     {
         $this->rules = $rules;
 
         return $this;
     }
 
-    /**
-     * {@inheritdoc}
-     */
-    public function setUsingCache($usingCache)
+    public function setUsingCache(bool $usingCache): ConfigInterface
     {
         $this->usingCache = $usingCache;
 
         return $this;
     }
 
-    private function addCustomFixer(FixerInterface $fixer)
+    public function setUnsupportedPhpVersionAllowed(bool $isUnsupportedPhpVersionAllowed): ConfigInterface
+    {
+        $this->isUnsupportedPhpVersionAllowed = $isUnsupportedPhpVersionAllowed;
+
+        return $this;
+    }
+
+    public function setRuleCustomisationPolicy(?RuleCustomisationPolicyInterface $ruleCustomisationPolicy): ConfigInterface
+    {
+        // explicitly prevent policy with no proper version defined
+        if (null !== $ruleCustomisationPolicy && '' === $ruleCustomisationPolicy->getPolicyVersionForCache()) {
+            throw new \InvalidArgumentException('The Rule Customisation Policy version cannot be an empty string.');
+        }
+
+        $this->ruleCustomisationPolicy = $ruleCustomisationPolicy;
+
+        return $this;
+    }
+
+    private function addCustomFixer(FixerInterface $fixer): void
     {
         $this->customFixers[] = $fixer;
     }

@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 /*
  * This file is part of PHP CS Fixer.
  *
@@ -15,38 +17,34 @@ namespace PhpCsFixer\Fixer\ReturnNotation;
 use PhpCsFixer\AbstractFixer;
 use PhpCsFixer\FixerDefinition\CodeSample;
 use PhpCsFixer\FixerDefinition\FixerDefinition;
-use PhpCsFixer\FixerDefinition\VersionSpecification;
-use PhpCsFixer\FixerDefinition\VersionSpecificCodeSample;
+use PhpCsFixer\FixerDefinition\FixerDefinitionInterface;
 use PhpCsFixer\Tokenizer\CT;
 use PhpCsFixer\Tokenizer\Tokens;
 
 /**
- * @author Graham Campbell <graham@alt-three.com>
+ * @author Graham Campbell <hello@gjcampbell.co.uk>
+ *
+ * @no-named-arguments Parameter names are not covered by the backward compatibility promise.
  */
 final class SimplifiedNullReturnFixer extends AbstractFixer
 {
-    /**
-     * {@inheritdoc}
-     */
-    public function getDefinition()
+    public function getDefinition(): FixerDefinitionInterface
     {
         return new FixerDefinition(
             'A return statement wishing to return `void` should not return `null`.',
             [
                 new CodeSample("<?php return null;\n"),
-                new VersionSpecificCodeSample(
+                new CodeSample(
                     <<<'EOT'
-<?php
-function foo() { return null; }
-function bar(): int { return null; }
-function baz(): ?int { return null; }
-function xyz(): void { return null; }
+                        <?php
+                        function foo() { return null; }
+                        function bar(): int { return null; }
+                        function baz(): ?int { return null; }
+                        function xyz(): void { return null; }
 
-EOT
-                    ,
-                    new VersionSpecification(70100)
+                        EOT,
                 ),
-            ]
+            ],
         );
     }
 
@@ -55,26 +53,33 @@ EOT
      *
      * Must run before NoUselessReturnFixer, VoidReturnFixer.
      */
-    public function getPriority()
+    public function getPriority(): int
     {
         return 16;
     }
 
-    /**
-     * {@inheritdoc}
-     */
-    public function isCandidate(Tokens $tokens)
+    public function isCandidate(Tokens $tokens): bool
     {
-        return $tokens->isTokenKindFound(T_RETURN);
+        return $tokens->isTokenKindFound(\T_RETURN);
     }
 
-    /**
-     * {@inheritdoc}
-     */
-    protected function applyFix(\SplFileInfo $file, Tokens $tokens)
+    protected function applyFix(\SplFileInfo $file, Tokens $tokens): void
     {
-        foreach ($tokens as $index => $token) {
-            if (!$token->isGivenKind(T_RETURN)) {
+        $this->fixRange($tokens, 1, $tokens->count() - 1);
+    }
+
+    private function fixRange(Tokens $tokens, int $startIndex, int $endIndex): void
+    {
+        for ($index = $startIndex; $index < $endIndex; ++$index) {
+            if ($tokens[$index]->isGivenKind(CT::T_PROPERTY_HOOK_BRACE_OPEN)) {
+                $propertyHookCloseIndex = $tokens->findBlockEnd(Tokens::BLOCK_TYPE_PROPERTY_HOOK, $index);
+                $this->scanRange($tokens, $index, $propertyHookCloseIndex);
+                $index = $propertyHookCloseIndex;
+
+                continue;
+            }
+
+            if (!$tokens[$index]->isGivenKind(\T_RETURN)) {
                 continue;
             }
 
@@ -84,14 +89,24 @@ EOT
         }
     }
 
+    private function scanRange(Tokens $tokens, int $startIndex, int $endIndex): void
+    {
+        for ($index = $startIndex; $index < $endIndex; ++$index) {
+            if ($tokens[$index]->isGivenKind(\T_FUNCTION)) {
+                $braceOpenIndex = $tokens->getNextTokenOfKind($index, ['{']);
+                $braceCloseIndex = $tokens->findBlockEnd(Tokens::BLOCK_TYPE_CURLY_BRACE, $braceOpenIndex);
+                $this->fixRange($tokens, $braceOpenIndex, $braceCloseIndex);
+                $index = $braceCloseIndex;
+            }
+        }
+    }
+
     /**
      * Clear the return statement located at a given index.
-     *
-     * @param int $index
      */
-    private function clear(Tokens $tokens, $index)
+    private function clear(Tokens $tokens, int $index): void
     {
-        while (!$tokens[++$index]->equals(';')) {
+        while (!$tokens[++$index]->equalsAny([';', [\T_CLOSE_TAG]])) {
             if ($this->shouldClearToken($tokens, $index)) {
                 $tokens->clearAt($index);
             }
@@ -100,25 +115,24 @@ EOT
 
     /**
      * Does the return statement located at a given index need fixing?
-     *
-     * @param int $index
-     *
-     * @return bool
      */
-    private function needFixing(Tokens $tokens, $index)
+    private function needFixing(Tokens $tokens, int $index): bool
     {
         if ($this->isStrictOrNullableReturnTypeFunction($tokens, $index)) {
             return false;
         }
 
         $content = '';
-        while (!$tokens[$index]->equals(';')) {
+        while (!$tokens[$index]->equalsAny([';', [\T_CLOSE_TAG]])) {
             $index = $tokens->getNextMeaningfulToken($index);
             $content .= $tokens[$index]->getContent();
         }
 
+        $lastTokenContent = $tokens[$index]->getContent();
+        $content = substr($content, 0, -\strlen($lastTokenContent));
+
         $content = ltrim($content, '(');
-        $content = rtrim($content, ');');
+        $content = rtrim($content, ')');
 
         return 'null' === strtolower($content);
     }
@@ -127,14 +141,12 @@ EOT
      * Is the return within a function with a non-void or nullable return type?
      *
      * @param int $returnIndex Current return token index
-     *
-     * @return bool
      */
-    private function isStrictOrNullableReturnTypeFunction(Tokens $tokens, $returnIndex)
+    private function isStrictOrNullableReturnTypeFunction(Tokens $tokens, int $returnIndex): bool
     {
         $functionIndex = $returnIndex;
         do {
-            $functionIndex = $tokens->getPrevTokenOfKind($functionIndex, [[T_FUNCTION]]);
+            $functionIndex = $tokens->getPrevTokenOfKind($functionIndex, [[\T_FUNCTION]]);
             if (null === $functionIndex) {
                 return false;
             }
@@ -143,7 +155,8 @@ EOT
         } while ($closingCurlyBraceIndex < $returnIndex);
 
         $possibleVoidIndex = $tokens->getPrevMeaningfulToken($openingCurlyBraceIndex);
-        $isStrictReturnType = $tokens[$possibleVoidIndex]->isGivenKind(T_STRING) && 'void' !== $tokens[$possibleVoidIndex]->getContent();
+        $isStrictReturnType = $tokens[$possibleVoidIndex]->isGivenKind([\T_STRING, CT::T_ARRAY_TYPEHINT])
+            && 'void' !== $tokens[$possibleVoidIndex]->getContent();
 
         $nullableTypeIndex = $tokens->getNextTokenOfKind($functionIndex, [[CT::T_NULLABLE_TYPE]]);
         $isNullableReturnType = null !== $nullableTypeIndex && $nullableTypeIndex < $openingCurlyBraceIndex;
@@ -154,17 +167,32 @@ EOT
     /**
      * Should we clear the specific token?
      *
-     * If the token is a comment, or is whitespace that is immediately before a
-     * comment, then we'll leave it alone.
-     *
-     * @param int $index
-     *
-     * @return bool
+     * We'll leave it alone if
+     * - token is a comment
+     * - token is whitespace that is immediately before a comment
+     * - token is whitespace that is immediately before the PHP close tag
+     * - token is whitespace that is immediately after a comment and before a semicolon
      */
-    private function shouldClearToken(Tokens $tokens, $index)
+    private function shouldClearToken(Tokens $tokens, int $index): bool
     {
         $token = $tokens[$index];
 
-        return !$token->isComment() && !($token->isWhitespace() && $tokens[$index + 1]->isComment());
+        if ($token->isComment()) {
+            return false;
+        }
+
+        if (!$token->isWhitespace()) {
+            return true;
+        }
+
+        if (
+            $tokens[$index + 1]->isComment()
+            || $tokens[$index + 1]->isGivenKind(\T_CLOSE_TAG)
+            || ($tokens[$index - 1]->isComment() && $tokens[$index + 1]->equals(';'))
+        ) {
+            return false;
+        }
+
+        return true;
     }
 }

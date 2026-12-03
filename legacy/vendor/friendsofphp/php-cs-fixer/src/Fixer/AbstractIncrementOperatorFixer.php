@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 /*
  * This file is part of PHP CS Fixer.
  *
@@ -15,14 +17,12 @@ namespace PhpCsFixer\Fixer;
 use PhpCsFixer\AbstractFixer;
 use PhpCsFixer\Tokenizer\Tokens;
 
+/**
+ * @no-named-arguments Parameter names are not covered by the backward compatibility promise.
+ */
 abstract class AbstractIncrementOperatorFixer extends AbstractFixer
 {
-    /**
-     * @param int $index
-     *
-     * @return int
-     */
-    final protected function findStart(Tokens $tokens, $index)
+    final protected function findStart(Tokens $tokens, int $index): int
     {
         do {
             $index = $tokens->getPrevMeaningfulToken($index);
@@ -33,7 +33,7 @@ abstract class AbstractIncrementOperatorFixer extends AbstractFixer
                 $index = $tokens->findBlockStart($blockType['type'], $index);
                 $token = $tokens[$index];
             }
-        } while (!$token->equalsAny(['$', [T_VARIABLE]]));
+        } while (!$token->equalsAny(['$', [\T_VARIABLE]]));
 
         $prevIndex = $tokens->getPrevMeaningfulToken($index);
         $prevToken = $tokens[$prevIndex];
@@ -46,13 +46,13 @@ abstract class AbstractIncrementOperatorFixer extends AbstractFixer
             return $this->findStart($tokens, $prevIndex);
         }
 
-        if ($prevToken->isGivenKind(T_PAAMAYIM_NEKUDOTAYIM)) {
+        if ($prevToken->isGivenKind(\T_PAAMAYIM_NEKUDOTAYIM)) {
             $prevPrevIndex = $tokens->getPrevMeaningfulToken($prevIndex);
-            if (!$tokens[$prevPrevIndex]->isGivenKind([T_STATIC, T_STRING])) {
+            if (!$tokens[$prevPrevIndex]->isGivenKind([\T_STATIC, \T_STRING])) {
                 return $this->findStart($tokens, $prevIndex);
             }
 
-            $index = $tokens->getTokenNotOfKindsSibling($prevIndex, -1, [T_NS_SEPARATOR, T_STATIC, T_STRING]);
+            $index = $tokens->getTokenNotOfKindsSibling($prevIndex, -1, [\T_NS_SEPARATOR, \T_STATIC, \T_STRING]);
             $index = $tokens->getNextMeaningfulToken($index);
         }
 

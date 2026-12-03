@@ -5,7 +5,7 @@
  * SugarCRM, Inc. Copyright (C) 2004-2013 SugarCRM Inc.
  *
  * SuiteCRM is an extension to SugarCRM Community Edition developed by SalesAgility Ltd.
- * Copyright (C) 2011 - 2018 SalesAgility Ltd.
+ * Copyright (C) 2011 - 2019 SalesAgility Ltd.
  *
  * MintHCM is a Human Capital Management software based on SuiteCRM developed by MintHCM, 
  * Copyright (C) 2018-2024 MintHCM
@@ -275,7 +275,7 @@ class SugarApplication
                     $this->handleOfflineClient();
                 }
             } else {
-                $ut = $GLOBALS['current_user']->getPreference('ut');
+                $ut = $GLOBALS['current_user']->hasCompletedLoginSetup();
                 if (empty($ut) && $this->controller->action != 'AdminWizard' && $this->controller->action != 'EmailUIAjax' && $this->controller->action != 'Wizard' && $this->controller->action != 'SaveAdminWizard' && $this->controller->action != 'SaveUserWizard' && $this->controller->action != 'SaveTimezone' && $this->controller->action != 'Logout') {
                     $this->controller->module = 'Users';
                     $this->controller->action = 'SetTimezone';
@@ -870,7 +870,7 @@ EOF;
         $_COOKIE[$name] = $value;
     }
 
-    protected $redirectVars = array('module', 'action', 'record', 'token', 'oauth_token', 'mobile');
+    protected $redirectVars = array('module', 'action', 'record', 'token', 'oauth_token', 'mobile', 'client_id', 'redirect_uri', 'response_type', 'scope', 'state');
 
     /**
      * Create string to attach to login URL with vars to preserve post-login

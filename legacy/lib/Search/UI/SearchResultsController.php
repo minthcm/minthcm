@@ -103,7 +103,7 @@ class SearchResultsController extends Controller
 
     public function display(): void
     {
-        global $app_strings;
+        global $app_strings, $sugar_config;
         $headers = [];
 
         try {
@@ -140,11 +140,15 @@ class SearchResultsController extends Controller
             }
         }
 
+        $siteUrl = $sugar_config['site_url'] ?? '';
+
         $smarty = $this->view->getTemplate();
         $smarty->assign('total', $total);
         $smarty->assign('headers', $headers);
         $smarty->assign('results', $this->results);
         $smarty->assign('APP', $app_strings);
+        $smarty->assign('APP_CONFIG', $GLOBALS['sugar_config']);
+        $smarty->assign('SITE_URL', $siteUrl);
         $moduleName = [];
         try {
             $hitsAsBeans = $this->results->getHitsAsBeans();
@@ -231,8 +235,8 @@ class SearchResultsController extends Controller
 
         return [
             'label' => $this->getListViewHeaderLabel($bean, $fieldValue, $fieldDef),
-            'comment' => $fieldDef['comment'] ?? null,
-            'field' => $fieldDef['name'],
+            'comment' => is_array($fieldDef) ? ($fieldDef['comment'] ?? null) : null,
+            'field' => is_array($fieldDef) ? ($fieldDef['name'] ?? null) : null,
         ];
     }
 

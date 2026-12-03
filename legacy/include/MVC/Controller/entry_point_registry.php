@@ -96,7 +96,6 @@ $entry_point_registry = array(
    'surveySubmit' => array( 'file' => 'modules/Surveys/Entry/SurveySubmit.php', 'auth' => false ),
    'surveyThanks' => array( 'file' => 'modules/Surveys/Entry/Thanks.php', 'auth' => false ),
    'sendConfirmOptInEmail' => array( 'file' => 'include/entryPointConfirmOptInConnector.php', 'auth' => true ),
-   'saveGoogleApiKey' => array( 'file' => 'modules/Users/entryPointSaveGoogleApiKey.php', 'auth' => true ),
    'setImapTestSettings' => [ 'file' => 'include/Imap/ImapTestSettingsEntry.php', 'auth' => true ],
    'scheduleAppraisalAndAppraisalItems' => array( 'file' => 'modules/Appraisals/entrypoints/ScheduleGenerateAppraisalAppraisalItems.php', 'auth' => true, ),
    'scheduleGenerateOnboardingOffboarding' => array( 'file' => 'modules/Onboardings/entrypoints/ScheduleGenerateOnboardingOffboarding.php', 'auth' => true, ),

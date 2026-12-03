@@ -47,7 +47,6 @@ if (!defined('sugarEntry') || !sugarEntry) {
     die('Not A Valid Entry Point');
 }
 
-use Carbon\CarbonInterval;
 use Monolog\Logger;
 
 /**
@@ -115,12 +114,42 @@ trait IndexingStatisticsTrait
 
         if ($this->indexedRecordsCount > 100) {
             $estimation = $elapsed / $this->indexedRecordsCount * 200000;
-            CarbonInterval::setLocale('en');
-            $estimationString = CarbonInterval::seconds((int) round($estimation))->cascade()->forHumans(true);
+            $estimationString = $this->formatInterval($estimation);
             $fieldsSpeed = $this->indexedFieldsCount / $elapsed;
             $this->logger->debug(sprintf('Average speed is %01.3F fields/s', $fieldsSpeed));
             $this->logger->debug("It would take ~$estimationString for 200,000 records, assuming a linear expansion");
         }
+    }
+
+    /**
+     * Formats a number of seconds into a human-readable interval string.
+     *
+     * @param float $seconds
+     * @return string
+     * @throws \Exception
+     */
+    protected function formatInterval(float $seconds): string
+    {
+        $seconds = $seconds < 0 ? $seconds * -1 : $seconds;
+        $interval = new \DateInterval('PT' . round($seconds) . 'S');
+        $reference = new \DateTimeImmutable();
+        $endTime = $reference->add($interval);
+        $diff = $reference->diff($endTime);
+
+        $parts = array_filter([
+            $diff->y ? $diff->y . 'y' : null,
+            $diff->m ? $diff->m . 'mo' : null,
+            $diff->d ? $diff->d . 'd' : null,
+            $diff->h ? $diff->h . 'h' : null,
+            $diff->i ? $diff->i . 'm' : null,
+            $diff->s ? $diff->s . 's' : null,
+        ]);
+
+        if (empty($parts)) {
+            $parts[] = '0s';
+        }
+
+        return implode(' ', array_slice($parts, 0, 3));
     }
 
     /** Resets the counters to zero. */

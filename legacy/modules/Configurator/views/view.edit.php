@@ -172,8 +172,6 @@ class ConfiguratorViewEdit extends ViewEdit {
       } else {
          $this->ss->assign('stackTrace', false);
       }
-      // Check for Google Sync JSON
-      $this->checkGoogleSyncJSON($configurator->config['google_auth_json']);
 
       echo $this->getModuleTitle(false);
 
@@ -190,21 +188,5 @@ class ConfiguratorViewEdit extends ViewEdit {
       echo $javascript->getScript();
    }
 
-   /**
-    * 
-    * @param string $googleAuthJSON
-    */
-    protected function checkGoogleSyncJSON($googleAuthJSON)
-    {
-      $json = base64_decode($googleAuthJSON);
-      $config = json_decode($json, true);
-      if ( $config ) {
-         $this->ss->assign("GOOGLE_JSON_CONF", 'CONFIGURED');
-         $this->ss->assign("GOOGLE_JSON_CONF_COLOR", 'green');
-      } else {
-         $this->ss->assign("GOOGLE_JSON_CONF", 'UNCONFIGURED');
-         $this->ss->assign("GOOGLE_JSON_CONF_COLOR", 'black');
-      }
-   }
 
 }

@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 /*
  * This file is part of PHP CS Fixer.
  *
@@ -19,15 +21,17 @@ namespace PhpCsFixer;
  * @author Dariusz Rumiński <dariusz.ruminski@gmail.com>
  *
  * @internal
+ *
+ * @no-named-arguments Parameter names are not covered by the backward compatibility promise.
  */
 final class FileRemoval
 {
     /**
      * List of observed files to be removed.
      *
-     * @var array
+     * @var array<string, true>
      */
-    private $files = [];
+    private array $files = [];
 
     public function __construct()
     {
@@ -42,60 +46,58 @@ final class FileRemoval
     /**
      * This class is not intended to be serialized,
      * and cannot be deserialized (see __wakeup method).
-     *
-     * @return array
      */
-    public function __sleep()
+    public function __serialize(): array
     {
-        throw new \BadMethodCallException('Cannot serialize '.__CLASS__);
+        throw new \BadMethodCallException('Cannot serialize '.self::class);
     }
 
     /**
      * Disable the deserialization of the class to prevent attacker executing
      * code by leveraging the __destruct method.
      *
+     * @param array<string, mixed> $data
+     *
      * @see https://owasp.org/www-community/vulnerabilities/PHP_Object_Injection
      */
-    public function __wakeup()
+    public function __unserialize(array $data): void
     {
-        throw new \BadMethodCallException('Cannot unserialize '.__CLASS__);
+        throw new \BadMethodCallException('Cannot unserialize '.self::class);
     }
 
     /**
      * Adds a file to be removed.
-     *
-     * @param string $path
      */
-    public function observe($path)
+    public function observe(string $path): void
     {
         $this->files[$path] = true;
     }
 
     /**
      * Removes a file from shutdown removal.
-     *
-     * @param string $path
      */
-    public function delete($path)
+    public function delete(string $path): void
     {
         if (isset($this->files[$path])) {
             unset($this->files[$path]);
         }
+
         $this->unlink($path);
     }
 
     /**
      * Removes attached files.
      */
-    public function clean()
+    public function clean(): void
     {
         foreach ($this->files as $file => $value) {
             $this->unlink($file);
         }
+
         $this->files = [];
     }
 
-    private function unlink($path)
+    private function unlink(string $path): void
     {
         @unlink($path);
     }

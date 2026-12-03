@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 /*
  * This file is part of PHP CS Fixer.
  *
@@ -12,129 +14,60 @@
 
 namespace PhpCsFixer\Tokenizer\Analyzer;
 
-use PhpCsFixer\Tokenizer\Analyzer\Analysis\CaseAnalysis;
 use PhpCsFixer\Tokenizer\Analyzer\Analysis\SwitchAnalysis;
 use PhpCsFixer\Tokenizer\Tokens;
 
 /**
- * @author Kuba Werłos <werlos@gmail.com>
- *
  * @internal
+ *
+ * @no-named-arguments Parameter names are not covered by the backward compatibility promise.
  */
 final class SwitchAnalyzer
 {
-    /**
-     * @param int $switchIndex
-     *
-     * @return SwitchAnalysis
-     */
-    public function getSwitchAnalysis(Tokens $tokens, $switchIndex)
+    /** @var array<non-empty-string, list<int>> */
+    private static array $cache = [];
+
+    public static function belongsToSwitch(Tokens $tokens, int $index): bool
     {
-        if (!$tokens[$switchIndex]->isGivenKind(T_SWITCH)) {
-            throw new \InvalidArgumentException(sprintf('Index %d is not "switch".', $switchIndex));
+        if (!$tokens[$index]->equals(':')) {
+            return false;
         }
 
-        $casesStartIndex = $this->getCasesStart($tokens, $switchIndex);
-        $casesEndIndex = $this->getCasesEnd($tokens, $casesStartIndex);
+        $collectionHash = $tokens->getCollectionHash();
 
-        $cases = [];
-        $index = $casesStartIndex;
-        while ($index < $casesEndIndex) {
-            $index = $this->getNextSameLevelToken($tokens, $index);
+        if (!\array_key_exists($collectionHash, self::$cache)) {
+            self::$cache[$collectionHash] = self::getColonIndicesForSwitch(clone $tokens);
+        }
 
-            if (!$tokens[$index]->isGivenKind([T_CASE, T_DEFAULT])) {
-                continue;
+        $arr = self::$cache[$collectionHash];
+
+        return \in_array($index, $arr, true);
+    }
+
+    /**
+     * @return list<int>
+     */
+    private static function getColonIndicesForSwitch(Tokens $tokens): array
+    {
+        $colonIndices = [];
+
+        /** @var SwitchAnalysis $analysis */
+        foreach (ControlCaseStructuresAnalyzer::findControlStructures($tokens, [\T_SWITCH]) as $analysis) {
+            if ($tokens[$analysis->getOpenIndex()]->equals(':')) {
+                $colonIndices[] = $analysis->getOpenIndex();
             }
 
-            $caseAnalysis = $this->getCaseAnalysis($tokens, $index);
+            foreach ($analysis->getCases() as $case) {
+                $colonIndices[] = $case->getColonIndex();
+            }
 
-            $cases[] = $caseAnalysis;
-        }
+            $defaultAnalysis = $analysis->getDefaultAnalysis();
 
-        return new SwitchAnalysis($casesStartIndex, $casesEndIndex, $cases);
-    }
-
-    /**
-     * @param int $switchIndex
-     *
-     * @return int
-     */
-    private function getCasesStart(Tokens $tokens, $switchIndex)
-    {
-        /** @var int $parenthesisStartIndex */
-        $parenthesisStartIndex = $tokens->getNextMeaningfulToken($switchIndex);
-        $parenthesisEndIndex = $tokens->findBlockEnd(Tokens::BLOCK_TYPE_PARENTHESIS_BRACE, $parenthesisStartIndex);
-
-        $casesStartIndex = $tokens->getNextMeaningfulToken($parenthesisEndIndex);
-        \assert(\is_int($casesStartIndex));
-
-        return $casesStartIndex;
-    }
-
-    /**
-     * @param int $casesStartIndex
-     *
-     * @return int
-     */
-    private function getCasesEnd(Tokens $tokens, $casesStartIndex)
-    {
-        if ($tokens[$casesStartIndex]->equals('{')) {
-            return $tokens->findBlockEnd(Tokens::BLOCK_TYPE_CURLY_BRACE, $casesStartIndex);
-        }
-
-        $index = $casesStartIndex;
-        while ($index < $tokens->count()) {
-            $index = $this->getNextSameLevelToken($tokens, $index);
-
-            if ($tokens[$index]->isGivenKind(T_ENDSWITCH)) {
-                break;
+            if (null !== $defaultAnalysis) {
+                $colonIndices[] = $defaultAnalysis->getColonIndex();
             }
         }
 
-        $afterEndswitchIndex = $tokens->getNextMeaningfulToken($index);
-
-        $afterEndswitchToken = $tokens[$afterEndswitchIndex];
-
-        return $afterEndswitchToken->equalsAny([';', [T_CLOSE_TAG]]) ? $afterEndswitchIndex : $index;
-    }
-
-    /**
-     * @param int $index
-     *
-     * @return CaseAnalysis
-     */
-    private function getCaseAnalysis(Tokens $tokens, $index)
-    {
-        while ($index < $tokens->count()) {
-            $index = $this->getNextSameLevelToken($tokens, $index);
-
-            if ($tokens[$index]->equalsAny([':', ';'])) {
-                break;
-            }
-        }
-
-        return new CaseAnalysis($index);
-    }
-
-    /**
-     * @param int $index
-     *
-     * @return int
-     */
-    private function getNextSameLevelToken(Tokens $tokens, $index)
-    {
-        $index = $tokens->getNextMeaningfulToken($index);
-
-        if ($tokens[$index]->isGivenKind(T_SWITCH)) {
-            return (new self())->getSwitchAnalysis($tokens, $index)->getCasesEnd();
-        }
-
-        /** @var null|array{isStart: bool, type: int} $blockType */
-        $blockType = Tokens::detectBlockType($tokens[$index]);
-        if (null !== $blockType && $blockType['isStart']) {
-            return $tokens->findBlockEnd($blockType['type'], $index) + 1;
-        }
-
-        return $index;
+        return $colonIndices;
     }
 }

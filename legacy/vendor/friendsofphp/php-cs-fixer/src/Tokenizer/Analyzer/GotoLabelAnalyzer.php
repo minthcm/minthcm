@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 /*
  * This file is part of PHP CS Fixer.
  *
@@ -16,15 +18,12 @@ use PhpCsFixer\Tokenizer\Tokens;
 
 /**
  * @internal
+ *
+ * @no-named-arguments Parameter names are not covered by the backward compatibility promise.
  */
 final class GotoLabelAnalyzer
 {
-    /**
-     * @param int $index
-     *
-     * @return bool
-     */
-    public function belongsToGoToLabel(Tokens $tokens, $index)
+    public function belongsToGoToLabel(Tokens $tokens, int $index): bool
     {
         if (!$tokens[$index]->equals(':')) {
             return false;
@@ -32,12 +31,12 @@ final class GotoLabelAnalyzer
 
         $prevMeaningfulTokenIndex = $tokens->getPrevMeaningfulToken($index);
 
-        if (!$tokens[$prevMeaningfulTokenIndex]->isGivenKind(T_STRING)) {
+        if (!$tokens[$prevMeaningfulTokenIndex]->isGivenKind(\T_STRING)) {
             return false;
         }
 
         $prevMeaningfulTokenIndex = $tokens->getPrevMeaningfulToken($prevMeaningfulTokenIndex);
 
-        return $tokens[$prevMeaningfulTokenIndex]->equalsAny([';', '{', '}', [T_OPEN_TAG]]);
+        return $tokens[$prevMeaningfulTokenIndex]->equalsAny([':', ';', '{', '}', [\T_OPEN_TAG]]);
     }
 }

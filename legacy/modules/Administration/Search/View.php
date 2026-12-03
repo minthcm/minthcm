@@ -64,15 +64,17 @@
  
      public function preDisplay(): void
      {
-         parent::preDisplay();
- 
+        global $sugar_config;
+
+        parent::preDisplay();
+        
          $this->smarty->assign('selectedController', SearchWrapper::getController());
          $this->smarty->assign('selectedEngine', SearchWrapper::getDefaultEngine());
  
          $legacyEngines = [
-             'BasicSearchEngine' => translate('LBL_BASIC_SEARCH_ENGINE'),
-         ];
- 
+            'BasicSearchEngine' => translate('LBL_BASIC_SEARCH_ENGINE')
+        ];
+        
          $engines = $this->getEngines();
          $engines = array_merge($legacyEngines, $engines);
          unset($engines['LuceneSearchEngine']);

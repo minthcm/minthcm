@@ -49,7 +49,7 @@ if (!defined('sugarEntry') || !sugarEntry) {
 require_once "include/utils/additional_details.php";
 
 
-function additionalDetailsMeeting($fields, SugarBean $bean = null, $params = array())
+function additionalDetailsMeeting($fields, ?SugarBean $bean = null, $params = array())
 {
     global $app_list_strings;
     $fields['STATUS'] = $app_list_strings['meeting_status_dom'][$fields['STATUS']];

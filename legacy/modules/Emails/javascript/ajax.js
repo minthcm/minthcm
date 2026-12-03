@@ -1547,7 +1547,7 @@ var callbackReplyForward = {
       isReOrFwDraft = 0;
     }
     var idx = SUGAR.email2.composeLayout.currentInstanceId;
-    var t = tinyMCE.getInstanceById('htmleditor' + idx);
+    var t = tinymce.get('htmleditor' + idx);
     try {
       var html = t.getContent();
 

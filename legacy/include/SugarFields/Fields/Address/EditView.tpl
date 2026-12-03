@@ -81,7 +81,7 @@
 
         <tr>
 
-            <td id="{{$city}}_label" width='{{$def.templateMeta.widths[$smarty.foreach.colIteration.index].label}}%'
+            <td id="{{$city}}_label" width='{{$def.templateMeta.widths[$smarty.foreach.colIteration.index].label|default:10}}%'
                 scope='row'>
                 {if $fields.{{$city}}.required || {{if $city|lower|in_array:$displayParams.required}}true{{else}}false{{/if}}}
                     <label for='{{$city}}' class="bold_required_field">{sugar_translate label='LBL_CITY' module='{{$module}}'}:</label>
@@ -98,7 +98,7 @@
         </tr>
 
         <tr>
-            <td id="{{$state}}_label" width='{{$def.templateMeta.widths[$smarty.foreach.colIteration.index].label}}%'
+            <td id="{{$state}}_label" width='{{$def.templateMeta.widths[$smarty.foreach.colIteration.index].label|default:10}}%'
                 scope='row'>
                 {if $fields.{{$state}}.required || {{if $state|lower|in_array:$displayParams.required}}true{{else}}false{{/if}}}
                     <label for='{{$state}}' class="bold_required_field">{sugar_translate label='LBL_STATE' module='{{$module}}'}:</label>
@@ -117,7 +117,7 @@
         <tr>
 
             <td id="{{$postalcode}}_label"
-                width='{{$def.templateMeta.widths[$smarty.foreach.colIteration.index].label}}%' scope='row'>
+                width='{{$def.templateMeta.widths[$smarty.foreach.colIteration.index].label|default:10}}%' scope='row'>
 
                 {if $fields.{{$postalcode}}.required || {{if $postalcode|lower|in_array:$displayParams.required}}true{{else}}false{{/if}}}
                     <label for='{{$postalcode}}' class="bold_required_field">{sugar_translate label='LBL_POSTAL_CODE' module='{{$module}}'}:</label>
@@ -136,7 +136,7 @@
 
         <tr>
 
-            <td id="{{$country}}_label" width='{{$def.templateMeta.widths[$smarty.foreach.colIteration.index].label}}%'
+            <td id="{{$country}}_label" width='{{$def.templateMeta.widths[$smarty.foreach.colIteration.index].label|default:10}}%'
                 scope='row'>
 
                 {if $fields.{{$country}}.required || {{if $country|lower|in_array:$displayParams.required}}true{{else}}false{{/if}}}

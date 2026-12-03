@@ -61,7 +61,7 @@ class AccessTokenRepository implements AccessTokenRepositoryInterface
         $clientId = $accessTokenEntity->getClient()->getIdentifier();
         $userId = null;
 
-        /** @var User $user */
+        /** @var \OAuth2Client $client */
         $client = $this->beanManager->getBeanSafe('OAuth2Clients', $clientId);
 
         switch ($client->allowed_grant_type) {

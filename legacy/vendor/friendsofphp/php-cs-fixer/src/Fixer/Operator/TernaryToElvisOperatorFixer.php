@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 /*
  * This file is part of PHP CS Fixer.
  *
@@ -15,27 +17,30 @@ namespace PhpCsFixer\Fixer\Operator;
 use PhpCsFixer\AbstractFixer;
 use PhpCsFixer\FixerDefinition\CodeSample;
 use PhpCsFixer\FixerDefinition\FixerDefinition;
+use PhpCsFixer\FixerDefinition\FixerDefinitionInterface;
+use PhpCsFixer\Tokenizer\Analyzer\RangeAnalyzer;
 use PhpCsFixer\Tokenizer\CT;
+use PhpCsFixer\Tokenizer\Token;
 use PhpCsFixer\Tokenizer\Tokens;
 
 /**
- * @author SpacePossum
+ * @phpstan-import-type _PhpTokenPrototypePartial from Token
+ *
+ * @no-named-arguments Parameter names are not covered by the backward compatibility promise.
  */
 final class TernaryToElvisOperatorFixer extends AbstractFixer
 {
     /**
-     * @internal
-     *
      * Lower precedence and other valid preceding tokens.
      *
      * Ordered by most common types first.
      *
-     * @var array
+     * @var non-empty-list<_PhpTokenPrototypePartial>
      */
-    const VALID_BEFORE_ENDTYPES = [
+    private const VALID_BEFORE_ENDTYPES = [
         '=',
-        [T_OPEN_TAG],
-        [T_OPEN_TAG_WITH_ECHO],
+        [\T_OPEN_TAG],
+        [\T_OPEN_TAG_WITH_ECHO],
         '(',
         ',',
         ';',
@@ -43,37 +48,34 @@ final class TernaryToElvisOperatorFixer extends AbstractFixer
         '{',
         '}',
         [CT::T_ARRAY_INDEX_CURLY_BRACE_OPEN],
-        [T_AND_EQUAL],    // &=
-        [T_CONCAT_EQUAL], // .=
-        [T_DIV_EQUAL],    // /=
-        [T_MINUS_EQUAL],  // -=
-        [T_MOD_EQUAL],    // %=
-        [T_MUL_EQUAL],    // *=
-        [T_OR_EQUAL],     // |=
-        [T_PLUS_EQUAL],   // +=
-        [T_POW_EQUAL],    // **=
-        [T_SL_EQUAL],     // <<=
-        [T_SR_EQUAL],     // >>=
-        [T_XOR_EQUAL],    // ^=
+        [\T_AND_EQUAL],    // &=
+        [\T_CONCAT_EQUAL], // .=
+        [\T_DIV_EQUAL],    // /=
+        [\T_MINUS_EQUAL],  // -=
+        [\T_MOD_EQUAL],    // %=
+        [\T_MUL_EQUAL],    // *=
+        [\T_OR_EQUAL],     // |=
+        [\T_PLUS_EQUAL],   // +=
+        [\T_POW_EQUAL],    // **=
+        [\T_SL_EQUAL],     // <<=
+        [\T_SR_EQUAL],     // >>=
+        [\T_XOR_EQUAL],    // ^=
     ];
 
-    /**
-     * {@inheritdoc}
-     */
-    public function getDefinition()
+    public function getDefinition(): FixerDefinitionInterface
     {
         return new FixerDefinition(
             'Use the Elvis operator `?:` where possible.',
             [
                 new CodeSample(
-                    "<?php\n\$foo = \$foo ? \$foo : 1;\n"
+                    "<?php\n\$foo = \$foo ? \$foo : 1;\n",
                 ),
                 new CodeSample(
-                    "<?php \$foo = \$bar[a()] ? \$bar[a()] : 1; # \"risky\" sample, \"a()\" only gets called once after fixing\n"
+                    "<?php \$foo = \$bar[a()] ? \$bar[a()] : 1; # \"risky\" sample, \"a()\" only gets called once after fixing\n",
                 ),
             ],
             null,
-            'Risky when relying on functions called on both sides of the `?` operator.'
+            'Risky when relying on functions called on both sides of the `?` operator.',
         );
     }
 
@@ -82,34 +84,23 @@ final class TernaryToElvisOperatorFixer extends AbstractFixer
      *
      * Must run before NoTrailingWhitespaceFixer, TernaryOperatorSpacesFixer.
      */
-    public function getPriority()
+    public function getPriority(): int
     {
-        return 1;
+        return 2;
     }
 
-    /**
-     * {@inheritdoc}
-     */
-    public function isCandidate(Tokens $tokens)
+    public function isCandidate(Tokens $tokens): bool
     {
         return $tokens->isTokenKindFound('?');
     }
 
-    /**
-     * {@inheritdoc}
-     */
-    public function isRisky()
+    public function isRisky(): bool
     {
         return true;
     }
 
-    /**
-     * {@inheritdoc}
-     */
-    protected function applyFix(\SplFileInfo $file, Tokens $tokens)
+    protected function applyFix(\SplFileInfo $file, Tokens $tokens): void
     {
-        $blockEdgeDefinitions = Tokens::getBlockEdgeDefinitions();
-
         for ($index = \count($tokens) - 5; $index > 1; --$index) {
             if (!$tokens[$index]->equals('?')) {
                 continue;
@@ -123,7 +114,7 @@ final class TernaryToElvisOperatorFixer extends AbstractFixer
 
             // get and check what is before the `?` operator
 
-            $beforeOperator = $this->getBeforeOperator($tokens, $index, $blockEdgeDefinitions);
+            $beforeOperator = $this->getBeforeOperator($tokens, $index);
 
             if (null === $beforeOperator) {
                 continue; // contains something we cannot fix because of priorities
@@ -135,43 +126,43 @@ final class TernaryToElvisOperatorFixer extends AbstractFixer
 
             // if before and after the `?` operator are the same (in meaningful matter), clear after
 
-            if ($this->rangeEqualsRange($tokens, $beforeOperator, $afterOperator)) {
+            if (RangeAnalyzer::rangeEqualsRange($tokens, $beforeOperator, $afterOperator)) {
                 $this->clearMeaningfulFromRange($tokens, $afterOperator);
             }
         }
     }
 
     /**
-     * @param int $index
-     *
-     * @return null|array null if contains ++/-- operator
+     * @return ?array{start: int, end: int} null if contains ++/-- operator
      */
-    private function getBeforeOperator(Tokens $tokens, $index, array $blockEdgeDefinitions)
+    private function getBeforeOperator(Tokens $tokens, int $index): ?array
     {
+        $blockEdgeDefinitions = Tokens::getBlockEdgeDefinitions();
         $index = $tokens->getPrevMeaningfulToken($index);
         $before = ['end' => $index];
 
         while (!$tokens[$index]->equalsAny(self::VALID_BEFORE_ENDTYPES)) {
-            if ($tokens[$index]->isGivenKind([T_INC, T_DEC])) {
+            if ($tokens[$index]->isGivenKind([\T_INC, \T_DEC])) {
                 return null;
             }
 
-            $blockType = Tokens::detectBlockType($tokens[$index]);
+            $detectedBlockType = Tokens::detectBlockType($tokens[$index]);
 
-            if (null === $blockType || $blockType['isStart']) {
+            if (null === $detectedBlockType || $detectedBlockType['isStart']) {
                 $before['start'] = $index;
                 $index = $tokens->getPrevMeaningfulToken($index);
 
                 continue;
             }
 
-            $blockType = $blockEdgeDefinitions[$blockType['type']];
+            /** @phpstan-ignore-next-line offsetAccess.notFound (we just detected block type, we know it's definition exists under given PHP runtime) */
+            $blockType = $blockEdgeDefinitions[$detectedBlockType['type']];
             $openCount = 1;
 
             do {
                 $index = $tokens->getPrevMeaningfulToken($index);
 
-                if ($tokens[$index]->isGivenKind([T_INC, T_DEC])) {
+                if ($tokens[$index]->isGivenKind([\T_INC, \T_DEC])) {
                     return null;
                 }
 
@@ -198,16 +189,14 @@ final class TernaryToElvisOperatorFixer extends AbstractFixer
     }
 
     /**
-     * @param int $index
-     *
-     * @return array
+     * @return array{start: int, end: int}
      */
-    private function getAfterOperator(Tokens $tokens, $index)
+    private function getAfterOperator(Tokens $tokens, int $index): array
     {
         $index = $tokens->getNextMeaningfulToken($index);
         $after = ['start' => $index];
 
-        while (!$tokens[$index]->equals(':')) {
+        do {
             $blockType = Tokens::detectBlockType($tokens[$index]);
 
             if (null !== $blockType) {
@@ -216,51 +205,15 @@ final class TernaryToElvisOperatorFixer extends AbstractFixer
 
             $after['end'] = $index;
             $index = $tokens->getNextMeaningfulToken($index);
-        }
+        } while (!$tokens[$index]->equals(':'));
 
         return $after;
     }
 
     /**
-     * Meaningful compare of tokens within ranges.
-     *
-     * @return bool
+     * @param array{start: int, end: int} $range
      */
-    private function rangeEqualsRange(Tokens $tokens, array $range1, array $range2)
-    {
-        $leftStart = $range1['start'];
-        $leftEnd = $range1['end'];
-
-        while ($tokens[$leftStart]->equals('(') && $tokens[$leftEnd]->equals(')')) {
-            $leftStart = $tokens->getNextMeaningfulToken($leftStart);
-            $leftEnd = $tokens->getPrevMeaningfulToken($leftEnd);
-        }
-
-        $rightStart = $range2['start'];
-        $rightEnd = $range2['end'];
-
-        while ($tokens[$rightStart]->equals('(') && $tokens[$rightEnd]->equals(')')) {
-            $rightStart = $tokens->getNextMeaningfulToken($rightStart);
-            $rightEnd = $tokens->getPrevMeaningfulToken($rightEnd);
-        }
-
-        while ($leftStart <= $leftEnd && $rightStart <= $rightEnd) {
-            if (
-                !$tokens[$leftStart]->equals($tokens[$rightStart])
-                && !($tokens[$leftStart]->equalsAny(['[', [CT::T_ARRAY_INDEX_CURLY_BRACE_OPEN]]) && $tokens[$rightStart]->equalsAny(['[', [CT::T_ARRAY_INDEX_CURLY_BRACE_OPEN]]))
-                && !($tokens[$leftStart]->equalsAny([']', [CT::T_ARRAY_INDEX_CURLY_BRACE_CLOSE]]) && $tokens[$rightStart]->equalsAny([']', [CT::T_ARRAY_INDEX_CURLY_BRACE_CLOSE]]))
-            ) {
-                return false;
-            }
-
-            $leftStart = $tokens->getNextMeaningfulToken($leftStart);
-            $rightStart = $tokens->getNextMeaningfulToken($rightStart);
-        }
-
-        return $leftStart > $leftEnd && $rightStart > $rightEnd;
-    }
-
-    private function clearMeaningfulFromRange(Tokens $tokens, array $range)
+    private function clearMeaningfulFromRange(Tokens $tokens, array $range): void
     {
         // $range['end'] must be meaningful!
         for ($i = $range['end']; $i >= $range['start']; $i = $tokens->getPrevMeaningfulToken($i)) {

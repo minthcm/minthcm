@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 /*
  * This file is part of PHP CS Fixer.
  *
@@ -13,9 +15,9 @@
 namespace PhpCsFixer\Fixer\FunctionNotation;
 
 use PhpCsFixer\AbstractFixer;
+use PhpCsFixer\FixerDefinition\CodeSample;
 use PhpCsFixer\FixerDefinition\FixerDefinition;
-use PhpCsFixer\FixerDefinition\VersionSpecification;
-use PhpCsFixer\FixerDefinition\VersionSpecificCodeSample;
+use PhpCsFixer\FixerDefinition\FixerDefinitionInterface;
 use PhpCsFixer\Tokenizer\CT;
 use PhpCsFixer\Tokenizer\Token;
 use PhpCsFixer\Tokenizer\Tokens;
@@ -23,64 +25,67 @@ use PhpCsFixer\Tokenizer\TokensAnalyzer;
 
 /**
  * @author Gregor Harlan
+ *
+ * @no-named-arguments Parameter names are not covered by the backward compatibility promise.
  */
 final class UseArrowFunctionsFixer extends AbstractFixer
 {
-    /**
-     * {@inheritdoc}
-     */
-    public function getDefinition()
+    public function getDefinition(): FixerDefinitionInterface
     {
         return new FixerDefinition(
-            'Anonymous functions with one-liner return statement must use arrow functions.',
+            'Anonymous functions with return as the only statement must use arrow functions.',
             [
-                new VersionSpecificCodeSample(
+                new CodeSample(
                     <<<'SAMPLE'
-<?php
-foo(function ($a) use ($b) {
-    return $a + $b;
-});
+                        <?php
+                        foo(function ($a) use ($b) {
+                            return $a + $b;
+                        });
 
-SAMPLE
-                    ,
-                    new VersionSpecification(70400)
+                        SAMPLE,
                 ),
             ],
             null,
-            'Risky when using `isset()` on outside variables that are not imported with `use ()`.'
+            'Risky when using `isset()` on outside variables that are not imported with `use ()`.',
         );
     }
 
-    /**
-     * {@inheritdoc}
-     */
-    public function isCandidate(Tokens $tokens)
+    public function isCandidate(Tokens $tokens): bool
     {
-        return \PHP_VERSION_ID >= 70400 && $tokens->isAllTokenKindsFound([T_FUNCTION, T_RETURN]);
+        return $tokens->isAllTokenKindsFound([\T_FUNCTION, \T_RETURN]);
     }
 
-    /**
-     * {@inheritdoc}
-     */
-    public function isRisky()
+    public function isRisky(): bool
     {
         return true;
     }
 
     /**
      * {@inheritdoc}
+     *
+     * Must run before FunctionDeclarationFixer.
      */
-    protected function applyFix(\SplFileInfo $file, Tokens $tokens)
+    public function getPriority(): int
+    {
+        return 32;
+    }
+
+    protected function applyFix(\SplFileInfo $file, Tokens $tokens): void
     {
         $analyzer = new TokensAnalyzer($tokens);
 
         for ($index = $tokens->count() - 1; $index > 0; --$index) {
-            if (!$tokens[$index]->isGivenKind(T_FUNCTION) || !$analyzer->isLambda($index)) {
+            if ($tokens[$index]->isGivenKind(CT::T_ATTRIBUTE_CLOSE)) {
+                $index = $tokens->findBlockStart(Tokens::BLOCK_TYPE_ATTRIBUTE, $index);
+
                 continue;
             }
 
-            // Find parameters end
-            // Abort if they are multilined
+            if (!$tokens[$index]->isGivenKind(\T_FUNCTION) || !$analyzer->isLambda($index)) {
+                continue;
+            }
+
+            // Find parameters
 
             $parametersStart = $tokens->getNextMeaningfulToken($index);
 
@@ -89,10 +94,6 @@ SAMPLE
             }
 
             $parametersEnd = $tokens->findBlockEnd(Tokens::BLOCK_TYPE_PARENTHESIS_BRACE, $parametersStart);
-
-            if ($this->isMultilined($tokens, $parametersStart, $parametersEnd)) {
-                continue;
-            }
 
             // Find `use ()` start and end
             // Abort if it contains reference variables
@@ -105,7 +106,7 @@ SAMPLE
             if ($tokens[$next]->isGivenKind(CT::T_USE_LAMBDA)) {
                 $useStart = $next;
 
-                if ($tokens[$useStart - 1]->isGivenKind(T_WHITESPACE)) {
+                if ($tokens[$useStart - 1]->isGivenKind(\T_WHITESPACE)) {
                     --$useStart;
                 }
 
@@ -130,11 +131,11 @@ SAMPLE
             $braceOpen = $tokens[$next]->equals('{') ? $next : $tokens->getNextTokenOfKind($next, ['{']);
             $return = $braceOpen + 1;
 
-            if ($tokens[$return]->isGivenKind(T_WHITESPACE)) {
+            if ($tokens[$return]->isGivenKind(\T_WHITESPACE)) {
                 ++$return;
             }
 
-            if (!$tokens[$return]->isGivenKind(T_RETURN)) {
+            if (!$tokens[$return]->isGivenKind(\T_RETURN)) {
                 continue;
             }
 
@@ -151,7 +152,7 @@ SAMPLE
 
             $braceClose = $semicolon + 1;
 
-            if ($tokens[$braceClose]->isGivenKind(T_WHITESPACE)) {
+            if ($tokens[$braceClose]->isGivenKind(\T_WHITESPACE)) {
                 ++$braceClose;
             }
 
@@ -159,62 +160,51 @@ SAMPLE
                 continue;
             }
 
-            // Abort if the `return` statement is multilined
-
-            if ($this->isMultilined($tokens, $return, $semicolon)) {
+            // Abort if closure has `use()` clause and return statement includes external files.
+            // Converting such closures to arrow functions changes behaviour as the used variables
+            // are no longer exposed to the included file.
+            if (null !== $useStart && $this->containsIncludeOrRequire($tokens, $return, $semicolon)) {
                 continue;
             }
 
             // Transform the function to an arrow function
-
             $this->transform($tokens, $index, $useStart, $useEnd, $braceOpen, $return, $semicolon, $braceClose);
         }
     }
 
+    private function transform(Tokens $tokens, int $index, ?int $useStart, ?int $useEnd, int $braceOpen, int $return, int $semicolon, int $braceClose): void
+    {
+        $tokensToInsert = [new Token([\T_DOUBLE_ARROW, '=>'])];
+
+        if ($tokens->getNextMeaningfulToken($return) === $semicolon) {
+            $tokensToInsert[] = new Token([\T_WHITESPACE, ' ']);
+            $tokensToInsert[] = new Token([\T_STRING, 'null']);
+        }
+
+        $tokens->clearRange($semicolon, $braceClose - 1);
+        $tokens->clearTokenAndMergeSurroundingWhitespace($braceClose);
+
+        $tokens->clearRange($braceOpen + 1, $return);
+        $tokens->overrideRange($braceOpen, $braceOpen, $tokensToInsert);
+
+        if (null !== $useStart) {
+            $tokens->clearRange($useStart, $useEnd);
+        }
+
+        $tokens[$index] = new Token([\T_FN, 'fn']);
+    }
+
     /**
-     * @param int $start
-     * @param int $end
-     *
-     * @return bool
+     * Check if the return statement contains include/include_once/require/require_once.
      */
-    private function isMultilined(Tokens $tokens, $start, $end)
+    private function containsIncludeOrRequire(Tokens $tokens, int $start, int $end): bool
     {
         for ($i = $start; $i < $end; ++$i) {
-            if (false !== strpos($tokens[$i]->getContent(), "\n")) {
+            if ($tokens[$i]->isGivenKind([\T_INCLUDE, \T_INCLUDE_ONCE, \T_REQUIRE, \T_REQUIRE_ONCE])) {
                 return true;
             }
         }
 
         return false;
-    }
-
-    /**
-     * @param int      $index
-     * @param null|int $useStart
-     * @param null|int $useEnd
-     * @param int      $braceOpen
-     * @param int      $return
-     * @param int      $semicolon
-     * @param int      $braceClose
-     */
-    private function transform(Tokens $tokens, $index, $useStart, $useEnd, $braceOpen, $return, $semicolon, $braceClose)
-    {
-        $tokensToInsert = [new Token([T_DOUBLE_ARROW, '=>'])];
-        if ($tokens->getNextMeaningfulToken($return) === $semicolon) {
-            $tokensToInsert[] = new Token([T_WHITESPACE, ' ']);
-            $tokensToInsert[] = new Token([T_STRING, 'null']);
-        }
-
-        $tokens->clearRange($semicolon, $braceClose);
-
-        $tokens->clearRange($braceOpen + 1, $return);
-
-        $tokens->overrideRange($braceOpen, $braceOpen, $tokensToInsert);
-
-        if ($useStart) {
-            $tokens->clearRange($useStart, $useEnd);
-        }
-
-        $tokens[$index] = new Token([T_FN, 'fn']);
     }
 }

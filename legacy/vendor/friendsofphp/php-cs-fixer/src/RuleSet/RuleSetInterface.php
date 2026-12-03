@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 /*
  * This file is part of PHP CS Fixer.
  *
@@ -18,43 +20,32 @@ namespace PhpCsFixer\RuleSet;
  * Example of set: ["@PSR2" => true, "@PSR1" => false, "strict" => true].
  *
  * @author Dariusz Rumiński <dariusz.ruminski@gmail.com>
+ *
+ * @no-named-arguments Parameter names are not covered by the backward compatibility promise.
  */
 interface RuleSetInterface
 {
+    /**
+     * @param array<string, array<string, mixed>|bool> $set
+     */
     public function __construct(array $set = []);
 
     /**
      * Get configuration for given rule.
      *
-     * @param string $rule name of rule
-     *
-     * @return null|array
+     * @return null|array<string, mixed>
      */
-    public function getRuleConfiguration($rule);
+    public function getRuleConfiguration(string $rule): ?array;
 
     /**
      * Get all rules from rules set.
      *
-     * @return array
+     * @return array<string, array<string, mixed>|true>
      */
-    public function getRules();
+    public function getRules(): array;
 
     /**
      * Check given rule is in rules set.
-     *
-     * @param string $rule name of rule
-     *
-     * @return bool
      */
-    public function hasRule($rule);
-
-    /**
-     * @deprecated will be removed in 3.0 Use the constructor.
-     */
-    public static function create(array $set = []);
-
-    /**
-     * @deprecated will be removed in 3.0 Use PhpCsFixer\RuleSet\RuleSets::getSetDefinitionNames
-     */
-    public function getSetDefinitionNames();
+    public function hasRule(string $rule): bool;
 }
