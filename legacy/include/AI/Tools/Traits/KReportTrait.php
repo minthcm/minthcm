@@ -30,7 +30,7 @@ trait KReportTrait
 
     private function resolveFieldDbType(string $path): ?string
     {
-        global $bean_files, $bean_list, $db;
+        global $beanFiles, $beanList, $db;
 
         if ($path === '') {
             return null;
@@ -48,31 +48,33 @@ trait KReportTrait
             return null;
         }
 
-        if (empty($bean_list[$module_array[1]]) || empty($bean_files[$bean_list[$module_array[1]]])) {
+        if (empty($beanList[$module_array[1]]) || empty($beanFiles[$beanList[$module_array[1]]])) {
             return null;
         }
 
-        require_once $bean_files[$bean_list[$module_array[1]]];
-        $parent_module = new $bean_list[$module_array[1]];
+        require_once $beanFiles[$beanList[$module_array[1]]];
+        $parent_module = new $beanList[$module_array[1]];
 
         if ($module_array[0] === 'link') {
-            $parent_module->load_relationship($module_array[2]);
+            if (!$parent_module->load_relationship($module_array[2])) {
+                return null;
+            }
             $module_array_el = $module_array[2];
             $related_module = $parent_module->$module_array_el->getRelatedModuleName();
-            if (empty($bean_list[$related_module]) || empty($bean_files[$bean_list[$related_module]])) {
+            if (empty($beanList[$related_module]) || empty($beanFiles[$beanList[$related_module]])) {
                 return null;
             }
-            require_once $bean_files[$bean_list[$related_module]];
-            $module = new $bean_list[$related_module];
+            require_once $beanFiles[$beanList[$related_module]];
+            $module = new $beanList[$related_module];
         } elseif ($module_array[0] === 'relate') {
-            require_once $bean_files[$bean_list[$module_array[1]]];
-            $node_module = new $bean_list[$module_array[1]]();
+            require_once $beanFiles[$beanList[$module_array[1]]];
+            $node_module = new $beanList[$module_array[1]]();
             $this_module_name = $node_module->field_defs[$module_array[2]]['module'] ?? '';
-            if (empty($this_module_name) || empty($bean_list[$this_module_name])) {
+            if (empty($this_module_name) || empty($beanList[$this_module_name])) {
                 return null;
             }
-            require_once $bean_files[$bean_list[$this_module_name]];
-            $module = new $bean_list[$this_module_name]();
+            require_once $beanFiles[$beanList[$this_module_name]];
+            $module = new $beanList[$this_module_name]();
         } else {
             $module = $parent_module;
         }

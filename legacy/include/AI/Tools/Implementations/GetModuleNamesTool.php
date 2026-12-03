@@ -39,14 +39,14 @@ class GetModuleNamesTool extends AbstractTool implements ToolInterface
 
         public function getModuleNames(): ToolResult
     {
-        global $bean_list;
+        global $beanList;
 
-        if (!\is_array($bean_list) || [] === $bean_list) {
+        if (!\is_array($beanList) || [] === $beanList) {
             return $this->successResult('No modules available for this user.', ['count' => 0, 'modules' => []]);
         }
 
         $accessible_modules = [];
-        foreach ($bean_list as $module_name => $_beanName) {
+        foreach ($beanList as $module_name => $_beanName) {
             try {
                 $this->checkPermissions((string) $module_name);
                 $accessible_modules[] = (string) $module_name;
