@@ -66,6 +66,9 @@ class AuthMiddleware extends Middleware
 {
     public const BACKGROUND_REQUEST_HEADER = 'X-Mint-Background-Request';
 
+    private const CONCURRENT_REFRESH_ATTEMPTS = 25;
+    private const CONCURRENT_REFRESH_WAIT_MICROSECONDS = 200000;
+
     private ResourceServer $server;
 
     private EntityManagerInterface $entityManager;
@@ -166,7 +169,20 @@ class AuthMiddleware extends Middleware
 
         $request = $request->withHeader('authorization', 'Bearer ' . $token);
         $token_result = $this->runTokenValidation($request);
-        if ($token_result instanceof Response && !$this->refreshToken($request)) {
+        $is_authorized = !($token_result instanceof Response);
+        if (!$is_authorized) {
+            $used_refresh_token = $_SESSION['oauth_refresh_token'] ?? '';
+            $is_authorized = $this->refreshToken($request);
+            if (!$is_authorized) {
+                $concurrent_token = $this->waitForTokenRefreshedByConcurrentRequest($used_refresh_token);
+                if ($concurrent_token !== '') {
+                    $request = $request->withHeader('authorization', 'Bearer ' . $concurrent_token);
+                    $token_result = $this->runTokenValidation($request);
+                    $is_authorized = !($token_result instanceof Response);
+                }
+            }
+        }
+        if (!$is_authorized) {
             session_destroy();
             return false;
         }
@@ -259,7 +275,39 @@ class AuthMiddleware extends Middleware
         $token_data = json_decode($token_body, true);
         $_SESSION['oauth_access_token'] = $token_data['access_token'];
         $_SESSION['oauth_refresh_token'] = $token_data['refresh_token'];
+        // Persist the rotated tokens right away, so that parallel requests of the same session
+        // (other browser tabs) can pick them up.
+        session_write_close();
+        session_start();
         return true;
+    }
+
+    /**
+     * With a non-locking session handler (e.g. Redis without session locking) parallel requests of one
+     * session (browser tabs) all hold the same refresh token. Only the first refresh succeeds - the token
+     * is rotated and the others get "Token has been revoked". Instead of destroying the session, re-read
+     * it from storage and use the tokens stored by the request that won. session_abort() discards this
+     * request's copy without writing it back, so it cannot overwrite the new tokens.
+     *
+     * @return string new access token or '' when no other request has rotated the tokens
+     */
+    private function waitForTokenRefreshedByConcurrentRequest(string $used_refresh_token): string
+    {
+        if ($used_refresh_token === '') {
+            return '';
+        }
+        for ($attempt = 0; $attempt < self::CONCURRENT_REFRESH_ATTEMPTS; $attempt++) {
+            if ($attempt > 0) {
+                usleep(self::CONCURRENT_REFRESH_WAIT_MICROSECONDS);
+            }
+            session_abort();
+            session_start();
+            $current_refresh_token = $_SESSION['oauth_refresh_token'] ?? '';
+            if ($current_refresh_token !== '' && $current_refresh_token !== $used_refresh_token) {
+                return $_SESSION['oauth_access_token'] ?? '';
+            }
+        }
+        return '';
     }
 
     private function setCurrentUserGlobal(Request $request): void
