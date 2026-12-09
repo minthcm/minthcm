@@ -35,6 +35,7 @@ class ExecuteKReportTool extends AbstractTool implements ToolInterface
                     'report_id' => ['type' => 'string', 'description' => 'ID of the report to execute.'],
                     'filters' => [
                         'type' => 'array',
+                        'default' => [],
                         'description' => 'Optional list of filter conditions to apply. Each item: filter_name or field_id, operator, and value (or values for oneof, or value + value_to for between).',
                         'items' => [
                             'type' => 'object',

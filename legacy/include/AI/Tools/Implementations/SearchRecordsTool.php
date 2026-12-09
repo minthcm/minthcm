@@ -37,7 +37,7 @@ class SearchRecordsTool extends AbstractTool implements ToolInterface
                     'module_name' => ['type' => 'string', 'description' => 'Name of the module in Mint in which the information is to be read.'],
                     'fields' => ['type' => 'array', 'items' => ['type' => 'string'], 'minItems' => 1, 'description' => "List of fields to retrieve from the module. Example: ['id','name','date_start','status']."],
                     'filters' => self::FILTER_SCHEMA,
-                    'operator' => ['type' => 'string', 'enum' => [LogicalOperator::And->value, LogicalOperator::Or->value], 'description' => "Operator to use to join all filters. Possible values: 'and','or'. Defaults to 'and'."],
+                    'operator' => ['type' => 'string', 'enum' => [LogicalOperator::And->value, LogicalOperator::Or->value], 'default' => LogicalOperator::And->value, 'description' => "Operator to use to join all filters. Possible values: 'and','or'. Defaults to 'and'."],
                     'offset' => self::PAGINATION_OFFSET,
                     'limit' => self::PAGINATION_LIMIT,
                 ],

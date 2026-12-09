@@ -34,7 +34,7 @@ class SumRecordsTool extends AbstractTool implements ToolInterface
                     'module_name' => ['type' => 'string', 'description' => 'Name of the module in Mint in which the information is to be read.'],
                     'sum_field' => ['type' => 'string', 'description' => 'The name of the numeric field in the module to sum.'],
                     'filters' => self::FILTER_SCHEMA,
-                    'operator' => ['type' => 'string', 'enum' => [LogicalOperator::And->value, LogicalOperator::Or->value], 'description' => "Operator to use to join all filters. Possible values: 'and','or'. Defaults to 'and'."],
+                    'operator' => ['type' => 'string', 'enum' => [LogicalOperator::And->value, LogicalOperator::Or->value], 'default' => LogicalOperator::And->value, 'description' => "Operator to use to join all filters. Possible values: 'and','or'. Defaults to 'and'."],
                 ],
                 'required' => ['module_name', 'sum_field']
             ],

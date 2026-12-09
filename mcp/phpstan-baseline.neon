@@ -211,18 +211,6 @@ parameters:
 			path: Auth/Services/UserService.php
 
 		-
-			message: '#^Access to an undefined property MintHCM\\AI\\Tools\\ToolResult\:\:\$structuredContent\.$#'
-			identifier: property.notFound
-			count: 1
-			path: Capabilities/Tools/AbstractMCPTool.php
-
-		-
-			message: '#^Function logger not found\.$#'
-			identifier: function.notFound
-			count: 1
-			path: Capabilities/Tools/BrowseDocumentationTool.php
-
-		-
 			message: '#^Call to static method getInstance\(\) on an unknown class DBManagerFactory\.$#'
 			identifier: class.notFound
 			count: 5
