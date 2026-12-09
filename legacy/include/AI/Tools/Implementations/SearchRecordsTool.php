@@ -96,8 +96,14 @@ class SearchRecordsTool extends AbstractTool implements ToolInterface
             $where_clause = $this->buildWhereClause($filters, $field_defs, $table_name, $operator);
             $result = $bean->get_list('', $where_clause, $resolved_offset, $resolved_limit, $this->getMaxPaginationLimit($resolved_limit));
 
+            $has_email_field = (bool) array_filter($fields, static fn($field): bool => (bool) preg_match('/^email\d+$/', (string) $field));
+
             $records = [];
             foreach (($result['list'] ?? []) as $row) {
+                if ($has_email_field && isset($row->emailAddress) && $row->emailAddress instanceof \SugarEmailAddress) {
+                    $row->emailAddress->handleLegacyRetrieve($row);
+                }
+
                 $record = ['id' => $row->id];
                 foreach ($fields as $field) {
                     $field_name = (string) $field;
