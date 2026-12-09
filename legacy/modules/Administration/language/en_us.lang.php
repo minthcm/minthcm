@@ -919,7 +919,6 @@ $mod_strings = array(
    // Search Engines Translations
    'LBL_SEARCH_WRAPPER_ENGINES' => 'Search Engines',
    'LBL_BASIC_SEARCH_ENGINE' => 'Basic Search',
-   'LBL_BASIC_AND_AOD_ENGINE' => 'Basic + Advanced Search',
    // SearchWrapper Settings
     'LBL_PDF_HEADER' => 'PDF Settings',
     'LBL_CHANGE_PDF_SETTINGS' => 'Change PDF Settings',

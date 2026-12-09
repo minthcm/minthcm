@@ -76,9 +76,7 @@
         ];
         
          $engines = $this->getEngines();
-         $engines = array_merge($legacyEngines, $engines);
-         unset($engines['LuceneSearchEngine']);
- 
+         $engines = array_merge($legacyEngines, $engines); 
          $this->smarty->assign('engines', [
              translate('LBL_SEARCH_WRAPPER_ENGINES') => $engines
          ]);
