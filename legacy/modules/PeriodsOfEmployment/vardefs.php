@@ -75,7 +75,7 @@ $dictionary['PeriodsOfEmployment'] = array(
          'inline_edit' => true,
          'reportable' => true,
          'size' => '20',
-         'vt_readonly' => 'equals(1,1)',
+         'readonly' => true,
          'comment' => 'The name or title of the record',
       ),
       'period_ending_date' =>

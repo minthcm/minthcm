@@ -5119,3 +5119,4 @@ $app_list_strings['logger_level_dom'] = [
     'security' => 'Security',
     'off' => 'Off',
 ];
+$app_strings['LBL_CLOSE_TRAINING_CONFIRM'] = 'Are you sure you want to close this training?';
