@@ -57,6 +57,7 @@ trait PaginationTrait
         $next_offset = (int) ($result['next_offset'] ?? -1);
         $current_offset = (int) ($result['current_offset'] ?? $offset);
         $record_count = count((array) ($result['list'] ?? []));
+        $total_count = (int) ($result['total_count'] ?? $row_count);
 
         if ($record_count < $this->getMaxPaginationLimit($requested_limit)) {
             $next_offset = -1;
@@ -71,7 +72,7 @@ trait PaginationTrait
                 "- Use 'offset' parameter to skip records and retrieve next page",
                 '',
             ]),
-            'total_count' => $row_count,
+            'total_count' => $total_count,
             'current_offset' => $current_offset,
             'records_returned' => $record_count,
             'next_offset' => $next_offset,
