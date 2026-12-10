@@ -3,6 +3,7 @@
 namespace MintHCM\Tests\Unit\Legacy;
 
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\RunClassInSeparateProcess;
 use PHPUnit\Framework\TestCase;
 use ReflectionClass;
 use SugarBean;
@@ -14,16 +15,20 @@ use SugarRelationship;
  * parent (BeanFactory::getBean() === false) was added to the resave list.
  *
  * Loads the legacy classes directly — no legacy bootstrap / database is needed for the resave list.
+ * Runs in a separate process: tests/Unit/AI/Tools/LegacyStubs.php declares a stub SugarBean in the
+ * main process, which would collide with the real data/SugarBean.php ("Cannot declare class SugarBean").
  */
+#[RunClassInSeparateProcess]
 final class SugarRelationshipResaveListTest extends TestCase
 {
     private const LEGACY_DIR = __DIR__ . '/../../../../legacy';
 
-    private static string $previous_cwd;
+    private string $previous_cwd;
 
-    public static function setUpBeforeClass(): void
+    // Not setUpBeforeClass(): PHPUnit also runs it in the parent process, where the stub SugarBean already exists.
+    protected function setUp(): void
     {
-        self::$previous_cwd = getcwd();
+        $this->previous_cwd = getcwd();
         // Legacy files include their dependencies with paths relative to legacy/
         chdir(self::LEGACY_DIR);
         if (!defined('sugarEntry')) {
@@ -31,21 +36,13 @@ final class SugarRelationshipResaveListTest extends TestCase
         }
         require_once 'data/Relationships/SugarRelationship.php';
         require_once 'data/SugarBean.php';
-    }
-
-    public static function tearDownAfterClass(): void
-    {
-        chdir(self::$previous_cwd);
-    }
-
-    protected function setUp(): void
-    {
         $this->setResaveList([]);
     }
 
     protected function tearDown(): void
     {
         $this->setResaveList([]);
+        chdir($this->previous_cwd);
     }
 
     #[DataProvider('nonBeanProvider')]
