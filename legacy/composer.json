@@ -91,6 +91,7 @@
     "jeroendesloovere/vcard": "^1.7",
     "mikey179/vfsstream": "1.6.*",
     "mockery/mockery": "^1.1.0",
+    "phpunit/phpunit": "^11.5",
     "scssphp/scssphp": "^1.5",
     "symplify/vendor-patches": "^12.0"
   },

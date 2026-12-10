@@ -37,6 +37,7 @@ if (file_exists('legacy/config.php')) {
     $application->add(new MintHCM\MintCLI\Commands\CreateOAuth2Keys());
     $application->add(new MintHCM\MintCLI\Commands\RepairAndRebuild());
     $application->add(new MintHCM\MintCLI\Commands\ResetOidcBinding());
+    $application->add(new MintHCM\MintCLI\Commands\RunTestsCommand());
 }
 
 $application->run();
