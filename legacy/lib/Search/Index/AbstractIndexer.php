@@ -80,6 +80,8 @@ abstract class AbstractIndexer
     protected $logger;
     /** @var string where the log files are going to be stored */
     protected $logFile = 'search_index.log';
+    /** @var Logger[] loggers shared by indexer instances, keyed by indexer name, log file and level */
+    private static $loggers = [];
 
     public function __construct($level = Logger::DEBUG)
     {
@@ -292,29 +294,52 @@ abstract class AbstractIndexer
 
     /**
      * Sets up the internal logger.
+     *
+     * The logger is shared by all instances with the same name, log file and level: each new logger
+     * opens its own log streams, which leaks file descriptors when many indexers are created in one process.
      */
     protected function setupLogger($level = Logger::DEBUG)
     {
-        $this->logger = new Logger($this->getIndexerName());
+        $key = $this->getIndexerName() . '|' . $this->logFile . '|' . $level;
+
+        if (!isset(self::$loggers[$key])) {
+            self::$loggers[$key] = $this->createLogger($level);
+        }
+
+        $this->logger = self::$loggers[$key];
+    }
+
+    /**
+     * Creates a logger writing to the default log, the indexer log file and the CLI output.
+     *
+     * @param int $level the minimum logging level to log to the console
+     *
+     * @return Logger
+     */
+    private function createLogger($level)
+    {
+        $logger = new Logger($this->getIndexerName());
 
         // Set up SugarLog handler (this will forward messages to the default logging)
-        $this->logger->pushHandler(new SugarLoggerHandler());
+        $logger->pushHandler(new SugarLoggerHandler());
 
         // Set up Monolog logfile logger
         try {
-            $this->logger->pushHandler(new StreamHandler($this->logFile));
+            $logger->pushHandler(new StreamHandler($this->logFile));
         } catch (\Exception $exception) {
-            $this->logger->error('Failed to create indexer log stream handler.');
-            $this->logger->error($exception);
+            $logger->error('Failed to create indexer log stream handler.');
+            $logger->error($exception);
         }
 
         // Set up Monolog CLI handler
         try {
-            $this->logger->pushHandler(new CliLoggerHandler($level));
+            $logger->pushHandler(new CliLoggerHandler($level));
         } catch (\Exception $exception) {
-            $this->logger->error('Failed to create CLI logger handler.');
-            $this->logger->error($exception);
+            $logger->error('Failed to create CLI logger handler.');
+            $logger->error($exception);
         }
+
+        return $logger;
     }
 
     /**
