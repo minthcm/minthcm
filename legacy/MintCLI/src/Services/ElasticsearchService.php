@@ -2,6 +2,8 @@
 
 namespace MintHCM\MintCLI\Services;
 
+use SuiteCRM\Search\SearchModules;
+
 #[\AllowDynamicProperties]
 class ElasticsearchService
 {
@@ -54,14 +56,15 @@ class ElasticsearchService
 
     public function isModueEnabled(string $moduleName): bool
     {
-        require 'legacy/custom/modules/unified_search_modules_display.php';
-        if (!isset($unified_search_modules_display[$moduleName])) {
-            return false;
+        // Same rule as the indexer: modules missing from unified_search_modules_display.php
+        // fall back to their vardefs default (unified_search_default_enabled).
+        $cwd = getcwd();
+        chdir('legacy');
+        try {
+            return in_array($moduleName, SearchModules::getEnabledModules(), true);
+        } finally {
+            chdir($cwd);
         }
-        if (isset($unified_search_modules_display[$moduleName]['visible']) && $unified_search_modules_display[$moduleName]['visible'] == false) {
-            return false;
-        }
-        return true;
     }
 
     public function checkShardCapacity(string $host, string $port, ?string $username, ?string $password, int $modulesCount = 100): array

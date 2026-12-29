@@ -199,6 +199,7 @@ $dictionary['AOR_Report'] = array(
 ),
     'optimistic_locking'=>true,
     'unified_search'=>true,
+    'unified_search_default_enabled'=>true,
 );
 
 if (!class_exists('VardefManager')) {

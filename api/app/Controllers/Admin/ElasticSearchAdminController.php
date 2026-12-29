@@ -415,9 +415,12 @@ class ElasticSearchAdminController
                     throw new InvalidModuleException($error);
                 }
 
-                $display               = SearchModules::getUnifiedSearchModulesDisplay();
-                $display[$module]['visible'] = $enabled;
-                $enabled_modules       = array_keys(array_filter($display, fn($d) => $d['visible']));
+                // Start from the effective enabled list (display file + vardefs defaults),
+                // so modules enabled only by default are not disabled by toggling another one.
+                $enabled_modules = array_diff(SearchModules::getEnabledModules(), [$module]);
+                if ($enabled) {
+                    $enabled_modules[] = $module;
+                }
                 $_REQUEST['enabled_modules'] = implode(',', $enabled_modules);
                 SearchModules::saveGlobalSearchSettings();
                 unset($_REQUEST['enabled_modules']);
