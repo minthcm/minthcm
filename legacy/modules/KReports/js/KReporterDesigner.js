@@ -944,6 +944,10 @@ Ext.define( "SpiceCRM.KReporter.Designer.model.bucket", {
            },
            saveReport: function () {
               if ( this.saving !== !0 ) {
+                 // Mint start #197069 - block saving a report without a report module
+                 if ( !SpiceCRM.KReporter.Designer.Application.reportRecord.get( "report_module" ) )
+                    return void Ext.Msg.alert( languageGetText( "LBL_ERROR" ), languageGetText( "LBL_ERROR_REPORT_MODULE" ) );
+                 // Mint end #197069
                  if ( window.onbeforeunload = null,
                          "" === SpiceCRM.KReporter.Designer.Application.reportRecord.get( "name" ) )
                     return void Ext.Msg.alert( languageGetText( "LBL_ERROR" ), languageGetText( "LBL_ERROR_NAME" ) );

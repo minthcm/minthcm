@@ -24,6 +24,7 @@ $mod_strings = array(
     'LBL_SAVEMASK' => '... saving ...',
     'LBL_ERROR' => 'Error',
     'LBL_ERROR_NAME' => 'Please, fill in report name!',
+    'LBL_ERROR_REPORT_MODULE' => 'Please, select the report module!',
     'LBL_ASSIGNED_USER_LABEL' => 'User',
     'LBL_ASSIGNED_TEAM_LABEL' => 'Team',
     'LBL_KORGOBJECTS_LABEL' => 'Territory',
