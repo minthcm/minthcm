@@ -441,27 +441,29 @@ class PackageManager
     }
 
     /**
+     * Validates the manifest's 'acceptable_minthcm_versions' against the installed MintHCM version.
+     * An absent or empty key means the package declares no version requirement and passes.
+     *
      * @param $versions
-     * @param $key
      * @return bool
      */
-    private function validateManifestVersion($versions, $key)
+    private function validateManifestVersion($versions)
     {
-        global $mod_strings, $sugar_version, $suitecrm_version;
+        global $mod_strings;
 
-        $checkedVersion = $suitecrm_version;
-        if ($key === 'acceptable_sugar_versions') {
-            $checkedVersion = $sugar_version;
-        }
+        // $minthcm_version is not part of the global bootstrap (entryPoint.php only loads
+        // sugar_version.php), so the version file is read explicitly here.
+        $minthcm_version = null;
+        include 'minthcm_version.php';
 
         if (!empty($versions)) {
-            LoggerManager::getLogger()->debug("Getting $key");
+            LoggerManager::getLogger()->debug('Getting acceptable_minthcm_versions');
             $matchesEmpty = true;
             if (isset($versions['exact_matches'])) {
                 $matchesEmpty = false;
                 foreach ($versions['exact_matches'] as $match) {
-                    if ($match == $checkedVersion) {
-                        LoggerManager::getLogger()->debug("Passed $key");
+                    if ($match == $minthcm_version) {
+                        LoggerManager::getLogger()->debug('Passed acceptable_minthcm_versions');
 
                         return true;
                     }
@@ -470,8 +472,8 @@ class PackageManager
             if (isset($versions['regex_matches'])) {
                 $matchesEmpty = false;
                 foreach ($versions['regex_matches'] as $match) {
-                    if (preg_match("/$match/", (string) $checkedVersion)) {
-                        LoggerManager::getLogger()->debug("Passed $key");
+                    if (preg_match("/$match/", (string) $minthcm_version)) {
+                        LoggerManager::getLogger()->debug('Passed acceptable_minthcm_versions');
 
                         return true;
                     }
@@ -479,8 +481,8 @@ class PackageManager
             }
 
             if (!$matchesEmpty) {
-                LoggerManager::getLogger()->error("Error with $key");
-                echo($mod_strings['ERROR_VERSION_INCOMPATIBLE'] . $suitecrm_version);
+                LoggerManager::getLogger()->error('Error with acceptable_minthcm_versions');
+                echo($mod_strings['ERROR_VERSION_INCOMPATIBLE'] . $minthcm_version);
 
                 return false;
             }
@@ -498,10 +500,9 @@ class PackageManager
             exit();
         }
 
-        $versionSugarOk = $this->validateManifestVersion($manifest['acceptable_sugar_versions'] ?? '', 'acceptable_sugar_versions');
-        $versionSuiteOk = $this->validateManifestVersion($manifest['acceptable_suitecrm_versions'] ?? '', 'acceptable_suitecrm_versions');
-
-        if (!$versionSugarOk || !$versionSuiteOk) {
+        // 'acceptable_sugar_versions' and 'acceptable_suitecrm_versions' are no longer honoured -
+        // a package declaring them is treated as if it declared no version requirement at all.
+        if (!$this->validateManifestVersion($manifest['acceptable_minthcm_versions'] ?? '')) {
             exit();
         }
     }
