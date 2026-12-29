@@ -50,6 +50,8 @@ use Doctrine\ORM\EntityManagerInterface;
 use MintHCM\Api\Repositories\SchedulerRepository;
 use MintHCM\Lib\Search\ElasticSearch\NestedQueryFactory;
 use MintHCM\Lib\Search\Search;
+use MintHCM\Lib\Search\SearchHitsOrder;
+use MintHCM\Utils\CustomLoader;
 use Psr\Http\Message\ServerRequestInterface as Request;
 use Slim\Psr7\Response;
 
@@ -90,11 +92,16 @@ class SchedulerController
                 return $response->withStatus(403);
             }
         }
+        $search_hits = [];
         if (!empty($search)) {
-            $participants = array_merge($participants ?? [], $this->searchParticipants($search));
+            $search_hits = $this->searchParticipants($search);
+            $participants = array_merge($participants ?? [], $search_hits);
         }
 
         $data = $this->repository->getData($date_from, $date_to, $parent, $participants);
+        if (!empty($search_hits)) {
+            $data = CustomLoader::getObject(SearchHitsOrder::class)->sort($data, $search_hits);
+        }
 
         $response = $response->withHeader('Content-type', 'application/json');
         $response->getBody()->write(json_encode($data));
