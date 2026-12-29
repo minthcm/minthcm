@@ -548,12 +548,26 @@ Ext.define( "SpiceCRM.KReporter.Viewer.model.KReporterRecord", {
                  }
               }
            },
+           // Mint start #197071 - until the report record is loaded it is an empty ExtJS model (phantom) carrying
+           // an auto-generated id (e.g. "...KReporterRecord-2"); actions must not use it as the report id
+           isReportLoaded: function () {
+              return !SpiceCRM.KReporter.Viewer.Application.reportRecord.phantom
+           },
+           // Mint end #197071
            editReport: function () {
+              // Mint start #197071
+              if ( !this.isReportLoaded() )
+                 return;
+              // Mint end #197071
               SpiceCRM.KReporter.Common.redirect( "edit", {
                  id: SpiceCRM.KReporter.Viewer.Application.reportRecord.get( "id" )
               } )
            },
            duplicateReport: function () {
+              // Mint start #197071
+              if ( !this.isReportLoaded() )
+                 return;
+              // Mint end #197071
               Ext.Msg.prompt( languageGetText( "LBL_DUPLICATE_NAME" ), languageGetText( "LBL_DUPLICATE_PROMPT" ), function ( a, b ) {
                  "ok" == a && (SpiceCRM.KReporter.Viewer.Application.reportRecord.set( "id", SpiceCRM.KReporter.Viewer.Application.kGuid() ),
                          SpiceCRM.KReporter.Viewer.Application.reportRecord.set( "name", b ),
@@ -573,6 +587,10 @@ Ext.define( "SpiceCRM.KReporter.Viewer.model.KReporterRecord", {
               } )
            },
            deleteReport: function () {
+              // Mint start #197071
+              if ( !this.isReportLoaded() )
+                 return;
+              // Mint end #197071
               Ext.MessageBox.confirm( languageGetText( "LBL_DIALOG_CONFIRM" ), languageGetText( "LBL_DIALOG_DELETE_YN" ), function ( a ) {
                  "yes" == a && Ext.Ajax.request( {
                     url: "KREST/module/KReports/" + SpiceCRM.KReporter.Viewer.Application.reportRecord.get( "id" ),
@@ -602,7 +620,9 @@ Ext.define( "SpiceCRM.KReporter.Viewer.model.KReporterRecord", {
                             this.view.down( "#duplicate" ).enable(),
                             this.view.down( "#delete" ).disable();
                     break;
-                 case 1:
+                 // Mint start #197071 - access level 2 (edit + delete) was unreachable (duplicated "case 1")
+                 case 2:
+                 // Mint end #197071
                     this.view.down( "#edit" ).enable(),
                             this.view.down( "#duplicate" ).enable(),
                             this.view.down( "#delete" ).enable()
@@ -695,24 +715,26 @@ Ext.define( "SpiceCRM.KReporter.Viewer.model.KReporterRecord", {
               padding: "5px"
            },
            initialize: function () {},
+           // Mint start #197071 - record actions stay disabled until the report record is loaded (enabled in initializeMenu)
            items: [ {
                  xtype: "button",
                  itemId: "edit",
                  text: languageGetText( "LBL_EDIT_BUTTON_LABEL" ),
                  icon: "modules/KReports/images/report_edit.png",
-                 disabled: !1
+                 disabled: !0
               }, {
                  xtype: "button",
                  itemId: "duplicate",
                  text: languageGetText( "LBL_DUPLICATE_REPORT_BUTTON_LABEL" ),
                  icon: "modules/KReports/images/copy.png",
-                 disabled: !1
+                 disabled: !0
               }, {
                  xtype: "button",
                  itemId: "delete",
                  text: languageGetText( "LBL_DELETE_BUTTON_LABEL" ),
                  icon: "modules/KReports/images/report_delete.png",
-                 disabled: !1
+                 disabled: !0
+           // Mint end #197071
               }, "-", {
                  text: languageGetText( "LBL_EXPORTMENU_BUTTON_LABEL" ),
                  itemId: "KReportViewerExport",
