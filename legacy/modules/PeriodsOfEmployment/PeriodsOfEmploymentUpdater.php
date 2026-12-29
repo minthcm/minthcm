@@ -121,6 +121,10 @@ class PeriodsOfEmploymentUpdater {
       $sql_result = $this->db->query($sql);
       while ( $row = $this->db->fetchByAssoc($sql_result) ) {
          $contract = $this->setDateFieldToDateTimeForRow($row);
+         // A contract without Terms of Employment has no starting date yet — it opens no period.
+         if ( empty($contract['contract_starting_date']) ) {
+            continue;
+         }
          $period = $this->getPeriodForContract($contract);
          if ( !$period ) {
             $period = new ContractPeriod();
