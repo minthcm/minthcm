@@ -51,6 +51,14 @@ use MintHCM\Lib\Search\ElasticSearch\ModulePrefixer;
 
 class QueryString extends ElasticOperator
 {
+    /** Characters with special meaning in query_string syntax, matched literally after escaping. */
+    private const RESERVED_CHARS_PATTERN = '/[+\-=&|!(){}\[\]^"~*?:\\\\\/]/u';
+
+    /** Characters that query_string cannot escape at all, so they are removed. */
+    private const UNESCAPABLE_CHARS = array('<', '>');
+
+    /** A word that contains at least one letter or digit, i.e. produces an indexed token. */
+    private const CONTENT_WORD_PATTERN = '/[\p{L}\p{N}]/u';
 
     public function __construct(array $data)
     {
@@ -60,15 +68,56 @@ class QueryString extends ElasticOperator
 
     protected function getDataArray(ModulePrefixer $prefixer): array
     {
-        $words = preg_split('/\s+/', trim($this->value), -1, PREG_SPLIT_NO_EMPTY);
-        $query = implode('* ', $words) . '*';
+        $words = preg_split('/\s+/u', trim($this->value), -1, PREG_SPLIT_NO_EMPTY);
+        $words = $this->skipSeparatorWords($words);
+        $prefix_terms = array();
+        foreach ($words as $word) {
+            $escaped_word = $this->escapeWord($word);
+            if ($escaped_word !== '') {
+                $prefix_terms[] = $escaped_word . '*';
+            }
+        }
+        if (empty($prefix_terms)) {
+            return $this->getMatchAllClause();
+        }
         return array(
             'query_string' => array(
-                    "query" => $query,
+                    "query" => implode(' ', $prefix_terms),
                     "fields" => array("*__last^5", "*__first^4", "*__name.*^3", "*"),
                     "default_operator" => "AND",
+                    "analyze_wildcard" => true,
             ),
         );
+    }
+
+    /**
+     * A phrase without any searchable term (e.g. only whitespace or only "<" and ">") does not
+     * narrow the list, so it matches every record instead of building an empty query_string.
+     */
+    private function getMatchAllClause(): array
+    {
+        return array('match_all' => new \stdClass());
+    }
+
+    /**
+     * Drops words without letters or digits (e.g. a standalone "-") when the phrase also has other
+     * words: the analyzer indexes no token for them, so with AND they would discard every result.
+     * A phrase made only of such words is kept and searched literally.
+     */
+    private function skipSeparatorWords(array $words): array
+    {
+        $content_words = preg_grep(self::CONTENT_WORD_PATTERN, $words);
+        return empty($content_words) ? $words : array_values($content_words);
+    }
+
+    /**
+     * Makes a single search word a literal for query_string: reserved characters are escaped,
+     * characters that cannot be escaped are removed.
+     */
+    private function escapeWord(string $word): string
+    {
+        $word = str_replace(self::UNESCAPABLE_CHARS, '', $word);
+        return preg_replace(self::RESERVED_CHARS_PATTERN, '\\\\$0', $word);
     }
 
     protected function validateData(): bool
