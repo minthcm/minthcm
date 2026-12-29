@@ -13,6 +13,8 @@
         :show-select="store.itemsSelectable"
         v-model="store.selected"
         v-model:sort-by="store.options.sortBy"
+        v-model:items-per-page="store.options.itemsPerPage"
+        v-model:page="store.options.page"
         @update:options="store.options = $event"
         :no-data-text="
             store.error
