@@ -21,7 +21,7 @@
         "
         hover
     >
-        <template #header.data-table-select="{}">
+        <template #[`header.data-table-select`]="{}">
             <div class="table-checkbox-wrapper">
                 <v-checkbox
                     :model-value="store.isHeaderChecked"
@@ -31,7 +31,7 @@
                 />
             </div>
         </template>
-        <template #item.data-table-select="{ item }">
+        <template #[`item.data-table-select`]="{ item }">
             <div class="table-checkbox-wrapper">
                 <v-checkbox
                     :model-value="isRowSelected(item)"
@@ -44,12 +44,12 @@
         <template
             v-for="header in store.headers.filter(h => h.sortable !== false)"
             :key="header.key"
-            v-slot:[`header.${header.key}`]="{ column, toggleSort, isSorted, getSortIcon }"
+            v-slot:[`header.${header.key}`]="{ column, toggleSort, isSorted, getSortIcon, sortBy }"
         >
             <span
                 tabindex="0"
                 role="button"
-                :aria-sort="isSorted(column) ? (getSortIcon(column) === 'mdi-arrow-up' ? 'ascending' : 'descending') : 'none'"
+                :aria-sort="getAriaSort(sortBy, column)"
                 @click.stop="toggleSort(column)"
                 @keydown.enter.prevent="toggleSort(column)"
                 @keydown.space.prevent="toggleSort(column)"
@@ -61,7 +61,7 @@
                 </v-icon>
             </span>
         </template>
-        <template v-slot:item.is_favorite="{ item }">
+        <template v-slot:[`item.is_favorite`]="{ item }">
             <v-icon
                 color="secondary"
                 :icon="item.attributes.is_favorite ? 'mdi-heart' : 'mdi-heart-outline'"
@@ -114,7 +114,7 @@
                 tabindex="0"
             />
         </template>
-        <template v-slot:item.actions="{ item }">
+        <template v-slot:[`item.actions`]="{ item }">
             <div class="d-flex justify-end" style="gap: 8px">
                 <v-tooltip
                     v-for="(action, index) in getItemActions(item)"
@@ -276,6 +276,16 @@ function toggleHeader(value: boolean) {
         const idsOnPage = store.results.map(r => r.id)
         store.selected = store.selected.filter(s => !idsOnPage.includes(s.id))
     }
+}
+
+const ARIA_SORT_BY_ORDER: Record<string, 'ascending' | 'descending'> = {
+    asc: 'ascending',
+    desc: 'descending',
+}
+
+function getAriaSort(sortBy: readonly { key: string; order?: unknown }[], column: { key?: string | null }) {
+    const order = sortBy.find(item => item.key === column.key)?.order
+    return ARIA_SORT_BY_ORDER[String(order)] ?? 'none'
 }
 
 function isRowSelected(item: any) {
