@@ -44,6 +44,7 @@
  */
 
 require_once 'modules/Ideas/SugarFeeds/IdeasFeed.php';
+require_once 'modules/Ideas/IdeasAvailableActionsManager.php';
 SugarAutoLoader::requireWithCustom('include/Notifications/NotificationFactory.php');
 
 #[\AllowDynamicProperties]
@@ -77,6 +78,13 @@ class Ideas extends Basic
     public $explanation;
     public $notification_message;
     public $notification_user_id;
+    public $can_accept;
+    public $can_reject;
+    public $can_forward;
+    /**
+     * Result of getAvailableActions() for the current retrieve; reused by isActionAvailable().
+     */
+    protected $decision_actions = null;
 
     public function bean_implements($interface)
     {
@@ -93,6 +101,53 @@ class Ideas extends Basic
         $id = parent::save($check_notify);
         $this->postSave();
         return $id;
+    }
+
+    public function fill_in_additional_detail_fields()
+    {
+        parent::fill_in_additional_detail_fields();
+        $this->fillAvailableActions();
+    }
+
+    protected function fillAvailableActions()
+    {
+        $actions = $this->getAvailableActions();
+        $this->decision_actions = $actions;
+        $this->can_accept = $actions['accept'];
+        $this->can_reject = $actions['reject'];
+        $this->can_forward = $actions['forward'];
+    }
+
+    /**
+     * Decision actions the current user may run on this idea: ['accept' => bool, 'reject' => bool, 'forward' => bool].
+     */
+    public function getAvailableActions()
+    {
+        $manager = new IdeasAvailableActionsManager($this);
+        return $manager->getAvailableActions();
+    }
+
+    public function isActionAvailable($action)
+    {
+        // fill_in_additional_detail_fields() has already computed the actions on retrieve().
+        $actions = $this->decision_actions ?? $this->getAvailableActions();
+        return !empty($actions[$action]);
+    }
+
+    /**
+     * Records the decision (e.g. 'accepted', 'rejected'); persisted by save().
+     */
+    public function setDecisionStatus($status)
+    {
+        $this->status = $status;
+    }
+
+    /**
+     * Hands the idea over to another decision maker; postSave() adds their private group and notifies them.
+     */
+    public function setDecisionMaker($user_id)
+    {
+        $this->user_id = $user_id;
     }
 
     protected function postSave()
