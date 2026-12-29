@@ -149,9 +149,9 @@ $dictionary['AOS_Products'] = array(
                 'type' => 'currency',
                 'group' => 'cost',
                 'len' => '26,6',
-                'massupdate' => 0,
+                'massupdate' => false,
                 'help' => '',
-                'importable' => 'true',
+                'importable' => false,
                 'audited' => true,
                 'comment' => '',
                 'studio' => array(
@@ -159,6 +159,7 @@ $dictionary['AOS_Products'] = array(
                     'detailview' => false,
                     'quickcreate' => false,
                 ),
+                'readonly' => true,
             ),
         'currency_id' =>
             array(
@@ -215,6 +216,9 @@ $dictionary['AOS_Products'] = array(
                     'quickcreate' => false,
                 ),
                 'len' => '26,6',
+                'massupdate' => false,
+                'importable' => false,
+                'readonly' => true,
             ),
         'url' =>
             array(
@@ -325,6 +329,8 @@ $dictionary['AOS_Products'] = array(
             'type' => 'id',
             'reportable' => false,
             'vname' => 'LBL_AOS_PRODUCT_CATEGORY',
+            'readonly' => true,
+            'massupdate' => false,
         ),
     ),
     'relationships' => array(

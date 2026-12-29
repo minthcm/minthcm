@@ -501,6 +501,9 @@ $dictionary['User'] = array(
             'required' => false,
             'reportable' => false,
             'comment' => 'A flag indicating whether the record has been deleted',
+            'massupdate' => false,
+            'readonly' => true,
+            'importable' => false,
         ),
         'portal_only' => array(
             'name' => 'portal_only',
@@ -926,6 +929,8 @@ $dictionary['User'] = array(
             'type' => 'id',
             'vname' => 'LBL_POSITION_ID',
             'comment' => 'The unique identifier of the user\'s position',
+            'readonly' => true,
+            'massupdate' => false,
         ),
         "onboardingoffboardingelements" => array(
             'name' => 'onboardingoffboardingelements',

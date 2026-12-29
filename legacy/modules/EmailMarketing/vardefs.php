@@ -64,6 +64,9 @@ $dictionary['EmailMarketing'] = array(
         'required' => false,
         'reportable'=>false,
         'comment' => 'Flag indicating whether the email marketing record has been deleted',
+        'massupdate' => false,
+        'readonly' => true,
+        'importable' => false,
     ),
     'date_entered' =>
     array(

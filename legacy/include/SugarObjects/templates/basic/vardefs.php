@@ -182,6 +182,9 @@ $vardefs = array(
             'default' => '0',
             'reportable' => false,
             'comment' => 'Indicates whether record was deleted',
+            'massupdate' => false,
+            'readonly' => true,
+            'importable' => false,
         ),
 
         /////////////////RELATIONSHIP LINKS////////////////////////////

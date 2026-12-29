@@ -59,6 +59,9 @@ $dictionary['AOS_Line_Item_Groups'] = array(
             'quickcreate'=>false,
         ),
         'len' => '26,6',
+        'massupdate' => false,
+        'importable' => false,
+        'readonly' => true,
     ),
    'name' =>
     array(
@@ -101,6 +104,9 @@ $dictionary['AOS_Line_Item_Groups'] = array(
             'quickcreate'=>false,
         ),
         'len' => '26,6',
+        'massupdate' => false,
+        'importable' => false,
+        'readonly' => true,
     ),
   'subtotal_amount' =>
   array(
@@ -133,6 +139,9 @@ $dictionary['AOS_Line_Item_Groups'] = array(
             'quickcreate'=>false,
         ),
         'len' => '26,6',
+        'massupdate' => false,
+        'importable' => false,
+        'readonly' => true,
     ),
   'tax_amount' =>
   array(
@@ -165,6 +174,9 @@ $dictionary['AOS_Line_Item_Groups'] = array(
             'quickcreate'=>false,
         ),
         'len' => '26,6',
+        'massupdate' => false,
+        'importable' => false,
+        'readonly' => true,
     ),
   'subtotal_tax_amount' =>
   array(
@@ -197,6 +209,9 @@ $dictionary['AOS_Line_Item_Groups'] = array(
             'quickcreate'=>false,
         ),
         'len' => '26,6',
+        'massupdate' => false,
+        'importable' => false,
+        'readonly' => true,
     ),
   'total_amount' =>
   array(
@@ -231,6 +246,9 @@ $dictionary['AOS_Line_Item_Groups'] = array(
             'quickcreate'=>false,
         ),
         'len' => '26,6',
+        'massupdate' => false,
+        'importable' => false,
+        'readonly' => true,
     ),
   'parent_name' =>
   array(

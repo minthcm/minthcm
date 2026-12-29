@@ -395,6 +395,10 @@ if (!class_exists('VardefManager')) {
 VardefManager::createVardef('SalaryRanges', 'SalaryRanges', array('basic', 'assignable', 'security_groups'));
 
 $dictionary['SalaryRanges']['fields']['name']['vt_readonly'] = true;
+// vt_readonly only covers legacy View Tools; readonly is needed for Vue (name always set in save()).
+$dictionary['SalaryRanges']['fields']['name']['readonly'] = true;
+$dictionary['SalaryRanges']['fields']['name']['massupdate'] = false;
+$dictionary['SalaryRanges']['fields']['name']['importable'] = false;
 $dictionary['SalaryRanges']['fields']['name']['audited'] = false;
 $dictionary['SalaryRanges']['fields']['name']['related_fields'] = array(
     'position_name',

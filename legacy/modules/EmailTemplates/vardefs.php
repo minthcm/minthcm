@@ -150,6 +150,9 @@ $dictionary['EmailTemplate'] = array(
             'required' => false,
             'reportable' => false,
             'comment' => 'A flag indicating whether the record has been deleted',
+            'massupdate' => false,
+            'readonly' => true,
+            'importable' => false,
         ),
         'assigned_user_id' => array(
             'name' => 'assigned_user_id',

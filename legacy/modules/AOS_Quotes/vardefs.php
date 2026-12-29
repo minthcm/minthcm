@@ -299,6 +299,9 @@ $dictionary['AOS_Quotes'] = array(
                     'quickcreate' => false,
                 ),
                 'len' => '26,6',
+                'massupdate' => false,
+                'importable' => false,
+                'readonly' => true,
             ),
         'subtotal_amount' =>
             array(
@@ -331,6 +334,9 @@ $dictionary['AOS_Quotes'] = array(
                     'quickcreate' => false,
                 ),
                 'len' => '26,6',
+                'massupdate' => false,
+                'importable' => false,
+                'readonly' => true,
             ),
         'discount_amount' =>
             array(
@@ -363,6 +369,9 @@ $dictionary['AOS_Quotes'] = array(
                     'quickcreate' => false,
                 ),
                 'len' => '26,6',
+                'massupdate' => false,
+                'importable' => false,
+                'readonly' => true,
             ),
         'tax_amount' =>
             array(
@@ -395,6 +404,9 @@ $dictionary['AOS_Quotes'] = array(
                     'quickcreate' => false,
                 ),
                 'len' => '26,6',
+                'massupdate' => false,
+                'importable' => false,
+                'readonly' => true,
             ),
         'shipping_amount' =>
             array(
@@ -429,6 +441,9 @@ $dictionary['AOS_Quotes'] = array(
                     'quickcreate' => false,
                 ),
                 'len' => '26,6',
+                'massupdate' => false,
+                'importable' => false,
+                'readonly' => true,
             ),
         'shipping_tax' =>
             array(
@@ -486,6 +501,9 @@ $dictionary['AOS_Quotes'] = array(
                     'quickcreate' => false,
                 ),
                 'len' => '26,6',
+                'massupdate' => false,
+                'importable' => false,
+                'readonly' => true,
             ),
         'total_amount' =>
             array(
@@ -520,6 +538,9 @@ $dictionary['AOS_Quotes'] = array(
                     'quickcreate' => false,
                 ),
                 'len' => '26,6',
+                'massupdate' => false,
+                'importable' => false,
+                'readonly' => true,
             ),
         'currency_id' =>
             array(
@@ -660,6 +681,9 @@ $dictionary['AOS_Quotes'] = array(
                     'quickcreate' => false,
                 ),
                 'len' => '26,6',
+                'massupdate' => false,
+                'importable' => false,
+                'readonly' => true,
             ),
 
         

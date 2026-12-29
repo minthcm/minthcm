@@ -153,3 +153,5 @@ VardefManager::createVardef('UsersNews', 'UsersNews', array( 'basic', 'assignabl
 
 $dictionary['UsersNews']['fields']['name']["vt_calculated"] = "concat(\$news_name,' - ',\$assigned_user_name)";
 $dictionary['UsersNews']['fields']['name']['comment'] = 'The name or title of the record';
+$dictionary['UsersNews']['fields']['name']['readonly'] = true;
+$dictionary['UsersNews']['fields']['name']['massupdate'] = false;

@@ -125,9 +125,9 @@ $dictionary['Costs'] = array(
          'name' => 'cost_amount_usdollars',
          'vname' => 'LBL_COST_AMOUNT_BASE',
          'type' => 'currency',
-         'massupdate' => 0,
+         'massupdate' => false,
          'help' => '',
-         'importable' => 'true',
+         'importable' => false,
          'duplicate_merge' => 'disabled',
          'duplicate_merge_dom_value' => '0',
          'audited' => false,
@@ -136,6 +136,7 @@ $dictionary['Costs'] = array(
          'size' => '20',
          'precision' => 2,
          'comment' => 'The cost amount converted to US dollars for reporting purposes',
+         'readonly' => true,
       ),
       'currency_id' => array(
          'required' => false,
@@ -353,4 +354,8 @@ $dictionary['Costs']['fields']['assigned_user_id']['required'] = true;
 $dictionary['Costs']['fields']['assigned_user_id']['vt_calculated'] = "ifElse(equals(\$type,'transport'),related(@assigned_user_id,#transportations),related(@assigned_user_id,#delegations))";
 $dictionary['Costs']['fields']['assigned_user_id']['massupdate'] = 0;
 $dictionary['Costs']['fields']['assigned_user_id']['comment'] = 'The unique identifier of the user assigned to the record';
-
+$dictionary['Costs']['fields']['assigned_user_id']['readonly'] = true;
+// Always overwritten in Costs::setCostFields() (save()) — not user-editable.
+$dictionary['Costs']['fields']['name']['readonly'] = true;
+$dictionary['Costs']['fields']['name']['massupdate'] = false;
+$dictionary['Costs']['fields']['name']['importable'] = false;

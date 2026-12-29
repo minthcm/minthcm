@@ -248,7 +248,7 @@ $dictionary['Recruitments'] = array(
             'massupdate' => false,
             'duplicate_merge' => '1',
             'reportable' => '1',
-            'importable' => 'true',
+            'importable' => false,
             'readonly' => true,
             'enable_range_search' => true,
             'options' => 'numeric_range_search_dom',
@@ -302,6 +302,8 @@ $dictionary['Recruitments'] = array(
             'isnull' => 'true',
             'dbType' => 'id',
             'comment' => 'The unique identifier of the position being recruited for',
+            'readonly' => true,
+            'massupdate' => false,
         ),
         "calls" => array(
             'name' => 'calls',
@@ -454,6 +456,7 @@ $dictionary['Recruitments'] = array(
             'calculated' => false,
             'formula' => '',
             'comment' => 'The minimum salary offered for the position converted to US dollars',
+            'readonly' => true,
         ),
         'salary_to' => array(
             'required' => true,
@@ -501,6 +504,7 @@ $dictionary['Recruitments'] = array(
             'calculated' => false,
             'formula' => '',
             'comment' => 'The maximum salary offered for the position converted to US dollars',
+            'readonly' => true,
         ),
         'currency_id' => array(
             'name' => 'currency_id',
@@ -606,3 +610,7 @@ if (!class_exists('VardefManager')) {
 }
 VardefManager::createVardef('Recruitments', 'Recruitments', array('basic', 'assignable', 'security_groups'));
 
+// Always overwritten in Recruitments::save() ("name is a calculated field") — not user-editable.
+$dictionary['Recruitments']['fields']['name']['readonly'] = true;
+$dictionary['Recruitments']['fields']['name']['massupdate'] = false;
+$dictionary['Recruitments']['fields']['name']['importable'] = false;

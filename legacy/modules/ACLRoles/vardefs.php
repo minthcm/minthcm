@@ -123,6 +123,9 @@ $dictionary['ACLRole'] = array('table' => 'acl_roles', 'comment' => 'ACL Role de
                 'type' => 'bool',
                 'reportable' => false,
             'comment' => 'A flag indicating whether the record has been deleted',
+            'massupdate' => false,
+            'readonly' => true,
+            'importable' => false,
             ),
         'users' => array(
                 'name' => 'users',

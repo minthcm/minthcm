@@ -60,7 +60,7 @@ $dictionary['FieldsMetaData'] = array(
         'required'=>array('name' =>'required', 'type' =>'bool', 'default'=>'0'),
         'default_value'=>array('name' =>'default_value', 'type' =>'varchar', 'len'=>'255', ),
         'date_modified'=>array('name' =>'date_modified', 'type' =>'datetime', 'len'=>'255',),
-        'deleted'=>array('name' =>'deleted', 'type' =>'bool', 'default'=>'0', 'reportable'=>false),
+        'deleted'=>array('name' =>'deleted', 'type' =>'bool', 'default'=>'0', 'reportable'=>false, 'massupdate'=>false, 'readonly'=>true, 'importable'=>false),
         'audited'=>array('name' =>'audited', 'type' =>'bool', 'default'=>'0'),
         'massupdate'=>array('name' =>'massupdate', 'type' =>'bool', 'default'=>'0'),
         'duplicate_merge'=>array('name' =>'duplicate_merge', 'type' =>'short', 'default'=>'0'),
