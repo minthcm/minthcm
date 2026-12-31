@@ -57,20 +57,37 @@ class ElasticSearchClientBuilder
 {
     private static $hosts;
 
+    /** @var \Elasticsearch\Client|null client shared within the process, so its connection is reused */
+    private static $client;
+
     /**
      * Returns a preconfigured elasticsearch client.
+     *
+     * The client is built once per process and reused: each new client keeps its own
+     * connection open, so building one per indexer leaks file descriptors in long-running processes.
      *
      * @return \Elasticsearch\Client
      */
     public static function getClient()
     {
-        if (empty(self::$hosts)) {
-            self::$hosts = self::loadFromSugarConfig();
+        if (self::$client === null) {
+            if (empty(self::$hosts)) {
+                self::$hosts = self::loadFromSugarConfig();
+            }
+
+            self::$client = ClientBuilder::create()->setHosts(self::$hosts)->build();
         }
 
-        $client = ClientBuilder::create()->setHosts(self::$hosts)->build();
+        return self::$client;
+    }
 
-        return $client;
+    /**
+     * Drops the shared client and the cached hosts, so the next getClient() call rebuilds them from the configuration.
+     */
+    public static function resetClient()
+    {
+        self::$client = null;
+        self::$hosts = null;
     }
 
     /** @noinspection PhpUnusedPrivateMethodInspection */

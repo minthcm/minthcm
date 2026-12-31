@@ -70,6 +70,8 @@ class SearchDefsDocumentifier extends AbstractDocumentifier
     protected $mapper = null;
     /** @var Logger */
     protected $logger;
+    /** @var Logger|null logger shared by all instances, so the CLI stream is not reopened for each of them */
+    private static $sharedLogger;
 
     /**
      * SearchDefsDocumentifier constructor.
@@ -77,10 +79,14 @@ class SearchDefsDocumentifier extends AbstractDocumentifier
     public function __construct()
     {
         try {
-            $this->logger = new Logger('SearchDefsDocumentifier', [
-                new CliLoggerHandler(),
-                new SugarLoggerHandler(),
-            ]);
+            if (self::$sharedLogger === null) {
+                self::$sharedLogger = new Logger('SearchDefsDocumentifier', [
+                    new CliLoggerHandler(),
+                    new SugarLoggerHandler(),
+                ]);
+            }
+
+            $this->logger = self::$sharedLogger;
         } catch (Exception $exception) {
             LoggerManager::getLogger()->error('Failed to start Monolog loggers');
         }
