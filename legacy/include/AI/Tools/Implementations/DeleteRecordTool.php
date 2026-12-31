@@ -66,6 +66,7 @@ class DeleteRecordTool extends AbstractTool implements ToolInterface
             if (empty($bean->id)) {
                 return $this->errorResult("Record with ID {$id} not found in module {$module_name}.");
             }
+            $this->assertRecordAccess($bean, 'delete');
 
             $bean->mark_deleted($id);
 

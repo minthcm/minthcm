@@ -115,6 +115,7 @@ class CreateRecordTool extends AbstractTool implements ToolInterface
                 $bean->{$field_name} = $final_value;
             }
 
+            $this->assertRecordAccess($bean, 'save');
             $id = $bean->save();
 
             if (!$id) {

@@ -62,6 +62,53 @@ abstract class AbstractTool
         return true;
     }
 
+    /**
+     * Enforces record-level ACL (owner / Security Groups and bean `ACLAccess()`
+     * overrides) for a concrete record. Complements checkPermissions(), which
+     * is only a module-level gate and lets Owner/Group roles through for any
+     * record of the module.
+     */
+    protected function assertRecordAccess(\SugarBean $bean, string $acl_action): void
+    {
+        if ($bean->ACLAccess($acl_action)) {
+            return;
+        }
+
+        $module_name = (string) $bean->module_name;
+        if (empty($bean->id)) {
+            throw new ModuleNotAllowedException("Insufficient permissions to create a record in module: {$module_name}");
+        }
+
+        throw new ModuleNotAllowedException("Insufficient permissions for '{$acl_action}' on record {$bean->id} in module: {$module_name}");
+    }
+
+    /**
+     * Loads and authorizes the record on the far side of a link before it is
+     * linked or unlinked. The module is taken from the relationship (the one
+     * Link2 loads), not from the link vardef, which can name a different module.
+     * When the relationship is stored on the related record (one-to-many with the
+     * focus on the LHS side), link/unlink rewrites its foreign key and re-saves it,
+     * so 'edit' is required on it instead of 'view'.
+     */
+    protected function loadRelatedRecordForLinkChange(\Link2 $link, string $related_id): \SugarBean
+    {
+        $related_module = (string) $link->getRelatedModuleName();
+        if ($related_module === '') {
+            throw new \InvalidArgumentException('Relationship has unresolved related module. Use get_module_fields and choose a relationship from linkable_relationships.');
+        }
+        $this->checkPermissions($related_module, 'view');
+
+        $related_bean = \BeanFactory::getBean($related_module, $related_id);
+        if (!$related_bean || empty($related_bean->id)) {
+            throw new \RuntimeException("Related record with ID {$related_id} not found in module {$related_module}.");
+        }
+
+        $writes_related = $link->getRelationshipObject() instanceof \One2MBeanRelationship && $link->getSide() == REL_LHS;
+        $this->assertRecordAccess($related_bean, $writes_related ? 'edit' : 'view');
+
+        return $related_bean;
+    }
+
     protected function getRecordUrl(string $module_name, string $id): string
     {
         global $sugar_config;

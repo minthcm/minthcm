@@ -4,8 +4,14 @@ namespace MintHCM\Api\Controllers;
 
 use Doctrine\ORM\EntityManagerInterface;
 use MintHCM\Data\BeanFactory;
+use MintHCM\Lib\Security\CyclicRecordsAccess;
+use MintHCM\Lib\Security\CyclicRecordsAccessDeniedException;
+use MintHCM\Utils\CustomLoader;
 use MintHCM\Utils\CyclicRecordsSaver;
 use Psr\Http\Message\ServerRequestInterface as Request;
+use Slim\Exception\HttpBadRequestException;
+use Slim\Exception\HttpForbiddenException;
+use Slim\Exception\HttpNotFoundException;
 use Slim\Psr7\Response;
 
 class CyclicRecordsController
@@ -14,29 +20,80 @@ class CyclicRecordsController
     {
     }
 
+    /**
+     * Loads the record the request points at and checks the current user's access to it.
+     * The bean ACL is the only authorization here — the route itself only requires a logged-in user.
+     * The exceptions are turned into 404 / 403 responses by the API error handler.
+     *
+     * @param string $acl 'view' or 'edit'
+     * @throws HttpNotFoundException when the record does not exist
+     * @throws HttpForbiddenException without the given ACL right
+     */
+    protected function loadAuthorizedBean(Request $request, string $acl)
+    {
+        return $this->authorize($request, $this->loadBean($request), $acl);
+    }
+
+    /**
+     * Like loadAuthorizedBean(), but only for modules with cyclic records.
+     *
+     * @throws HttpBadRequestException when the record's module has no cyclic records
+     */
+    protected function loadAuthorizedCyclicBean(Request $request, string $acl)
+    {
+        $bean = $this->loadBean($request);
+        if (!$this->supportsCyclicRecords($bean)) {
+            throw new HttpBadRequestException($request, 'Module does not support cyclic records');
+        }
+        return $this->authorize($request, $bean, $acl);
+    }
+
+    /**
+     * @throws HttpNotFoundException when the record does not exist
+     */
+    protected function loadBean(Request $request)
+    {
+        $bean = BeanFactory::getBean((string) $request->getAttribute('module'), (string) $request->getAttribute('id'));
+        if (empty($bean->id)) {
+            throw new HttpNotFoundException($request, 'Record not found');
+        }
+        return $bean;
+    }
+
+    /**
+     * @throws HttpForbiddenException without the given ACL right
+     */
+    protected function authorize(Request $request, $bean, string $acl)
+    {
+        if (true !== $bean->ACLAccess($acl)) {
+            throw new HttpForbiddenException($request, 'Access denied');
+        }
+        return $bean;
+    }
+
+    protected function supportsCyclicRecords($bean): bool
+    {
+        return CustomLoader::getObject(CyclicRecordsAccess::class)->supportsCyclicRecords($bean);
+    }
+
     public function recordCanBeRepeated(Request $request, Response $response, array $args): Response
     {
-        $module = $request->getAttribute('module');
-        $id = $request->getAttribute('id');
-
-        $bean = BeanFactory::getBean($module, $id);
-        if (empty($bean->id)) {
-            $response = $response->withStatus(404);
-            $response->getBody()->write(json_encode(['canEdit' => false, 'error' => 'Record not found']));
-            return $response;
+        $bean = $this->loadAuthorizedBean($request, 'view');
+        if (!$this->supportsCyclicRecords($bean)) {
+            $body = ['canEdit' => false, 'isCyclicRecord' => false, 'hasCyclicRecords' => false];
+        } else {
+            $CRS = new CyclicRecordsSaver($bean, $this->entityManager);
+            $isCyclicRecord = $CRS->isCyclicRecord();
+            $hasCyclicRecords = $CRS->hasCyclicRecords();
+            $body = [
+                'canEdit' => !$isCyclicRecord && !$hasCyclicRecords,
+                'isCyclicRecord' => $isCyclicRecord,
+                'hasCyclicRecords' => $hasCyclicRecords,
+            ];
         }
-        $CRS = new CyclicRecordsSaver($bean, $this->entityManager);
-        $isCyclicRecord = $CRS->isCyclicRecord();
-        $hasCyclicRecords = $CRS->hasCyclicRecords();
-        $canEdit = !$isCyclicRecord && !$hasCyclicRecords;
 
-        $response = $response->withStatus(200);
-        $response->getBody()->write(json_encode([
-            'canEdit' => $canEdit,
-            'isCyclicRecord' => $isCyclicRecord,
-            'hasCyclicRecords' => $hasCyclicRecords,
-        ]));
-        return $response;
+        $response->getBody()->write(json_encode($body));
+        return $response->withStatus(200);
     }
 
     /**
@@ -47,14 +104,7 @@ class CyclicRecordsController
      */
     public function planCyclicRecords(Request $request, Response $response, array $args): Response
     {
-        $module = $request->getAttribute('module');
-        $id = $request->getAttribute('id');
-
-        $bean = BeanFactory::getBean($module, $id);
-        if (empty($bean->id)) {
-            $response->getBody()->write(json_encode(['error' => 'Record not found']));
-            return $response->withStatus(404);
-        }
+        $bean = $this->loadAuthorizedCyclicBean($request, 'view');
 
         $CRS = new CyclicRecordsSaver($bean, $this->entityManager);
         try {
@@ -79,19 +129,7 @@ class CyclicRecordsController
      */
     public function createCyclicRecordsBatch(Request $request, Response $response, array $args): Response
     {
-        $module = $request->getAttribute('module');
-        $id = $request->getAttribute('id');
-
-        $bean = BeanFactory::getBean($module, $id);
-        if (empty($bean->id)) {
-            $response->getBody()->write(json_encode(['error' => 'Record not found']));
-            return $response->withStatus(404);
-        }
-
-        if (!$bean->ACLAccess('edit')) {
-            $response->getBody()->write(json_encode(['error' => 'Access denied']));
-            return $response->withStatus(403);
-        }
+        $bean = $this->loadAuthorizedCyclicBean($request, 'edit');
 
         $records = $request->getAttribute('records') ?? [];
 
@@ -116,14 +154,7 @@ class CyclicRecordsController
      */
     public function planCyclicRecordsUpdate(Request $request, Response $response, array $args): Response
     {
-        $module = $request->getAttribute('module');
-        $id = $request->getAttribute('id');
-
-        $bean = BeanFactory::getBean($module, $id);
-        if (empty($bean->id)) {
-            $response->getBody()->write(json_encode(['error' => 'Record not found']));
-            return $response->withStatus(404);
-        }
+        $bean = $this->loadAuthorizedCyclicBean($request, 'view');
 
         $CRS = new CyclicRecordsSaver($bean, $this->entityManager);
         $ids = $CRS->planUpdate();
@@ -142,14 +173,7 @@ class CyclicRecordsController
      */
     public function updateCyclicRecordsBatch(Request $request, Response $response, array $args): Response
     {
-        $module = $request->getAttribute('module');
-        $id = $request->getAttribute('id');
-
-        $bean = BeanFactory::getBean($module, $id);
-        if (empty($bean->id)) {
-            $response->getBody()->write(json_encode(['error' => 'Record not found']));
-            return $response->withStatus(404);
-        }
+        $bean = $this->loadAuthorizedCyclicBean($request, 'edit');
 
         $ids = $request->getAttribute('ids') ?? [];
 
@@ -159,7 +183,13 @@ class CyclicRecordsController
         }
 
         $CRS = new CyclicRecordsSaver($bean, $this->entityManager);
-        $updated = $CRS->updateFromPlan($ids);
+        try {
+            $updated = $CRS->updateFromPlan($ids);
+        } catch (CyclicRecordsAccessDeniedException $e) {
+            // Whole batch rejected before any write; the denied ids are not echoed back.
+            $response->getBody()->write(json_encode(['error' => 'Access denied']));
+            return $response->withStatus(403);
+        }
 
         $response->getBody()->write(json_encode(['updated' => $updated]));
         return $response->withStatus(200);

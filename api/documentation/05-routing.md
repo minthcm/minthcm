@@ -282,11 +282,11 @@ class MyUsersController
 
 ```php
 $routes = [
-    'logout' => [
-        'method' => ['POST', 'GET'],   // see app/Routes/routes/auth.php
-        'path' => '/logout',
-        'class' => AuthController::class,
-        'function' => 'logout',
+    'status' => [
+        'method' => ['POST', 'GET'],   // illustrative: state-changing endpoints (e.g. /logout) accept POST only
+        'path' => '/status',
+        'class' => StatusController::class,
+        'function' => 'status',
     ],
 ];
 ```

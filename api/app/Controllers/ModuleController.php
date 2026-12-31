@@ -244,13 +244,19 @@ class ModuleController
         if (!$entity || $entity->getId() !== $record_id) {
             return $response->withStatus(404);
         }
+        if (!$entity->hasAccess('view')) {
+            return $response->withStatus(403);
+        }
         $links = $request->getAttribute("links");
         $relation_list = [];
+        $parent_bean = !empty($links) ? MintBeanFactory::getBean($module, $record_id) : null;
         foreach($links as $link){
-            $bean = MintBeanFactory::getBean($module, $record_id);
-            if($bean->load_relationship($link)){
-                $related_beans = $bean->$link->getBeans();
+            if($parent_bean->load_relationship($link)){
+                $related_beans = $parent_bean->$link->getBeans();
                 foreach($related_beans as $record){
+                    if (!$record->ACLAccess('view')) {
+                        continue;
+                    }
                     $record->fill_in_additional_detail_fields();
                     $relation_list[$link][$record->id] = [
                         'id' => $record->id,
@@ -259,14 +265,11 @@ class ModuleController
                         'acl_access' => [
                             'edit' => $record->ACLAccess('edit'),
                             'delete' => $record->ACLAccess('delete'),
-                            'view' => $record->ACLAccess('view'),
+                            'view' => true,
                         ],
                     ];
                 }
             }
-        }
-        if (!$entity->hasAccess('view')) {
-            return $response->withStatus(403);
         }
 
         $record_data = !empty($entity) && $entity->id === $record_id ? $this->mergeRecordData($entity, $relation_list) : null;
@@ -316,6 +319,11 @@ class ModuleController
 
         if (empty($entity)) {
             return $response->withStatus(404);
+        }
+
+        $required_access = !empty($record_id) ? 'view' : 'edit';
+        if (!$entity->hasAccess($required_access)) {
+            return $response->withStatus(403);
         }
 
         $mint_bean = $entity->getMintBean();

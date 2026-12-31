@@ -8,6 +8,12 @@ if (!defined('sugarEntry') || !sugarEntry) {
 
 class ToolValidation
 {
+    /**
+     * Fields that pick which record a save() writes to or whether it is deleted.
+     * Setting them would bypass the record-level ACL check done on the original record.
+     */
+    private const RECORD_IDENTITY_FIELDS = ['id', 'deleted'];
+
     private mixed $value;
     private string $field;
     private array $errors = [];
@@ -57,6 +63,11 @@ class ToolValidation
     {
         if (empty($field_defs[$this->field])) {
             $this->errors[] = "Field '{$this->field}' is not defined in the module. Use get_module_fields to get list of fields available in the module.";
+            return $this;
+        }
+
+        if (in_array($this->field, self::RECORD_IDENTITY_FIELDS, true)) {
+            $this->errors[] = "Field '{$this->field}' cannot be set directly. Use update_record with the record ID to edit a record and delete_record to delete it.";
             return $this;
         }
 

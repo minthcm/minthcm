@@ -50,12 +50,13 @@ class TermsOfEmploymentApi {
     {
         global $db;
 
-        $id_select = !empty($args['id']) ? "AND id != '{$args['id']}'" : '';
+        $id_select = !empty($args['id']) ? 'AND id != ' . $db->quoted($args['id']) : '';
+        $contract_id = $db->quoted((string) ($args['contract_id'] ?? ''));
         $query = "SELECT id
         FROM termsofemployment
             WHERE
                 deleted = 0
-                AND contract_id = '{$args['contract_id']}'
+                AND contract_id = {$contract_id}
                 AND term_ending_date IS NULL
                 {$id_select}";
 
@@ -68,13 +69,14 @@ class TermsOfEmploymentApi {
     {
         global $db;
 
-        $id_select = !empty($args['id']) ? "AND id != '{$args['id']}'" : '';
+        $id_select = !empty($args['id']) ? 'AND id != ' . $db->quoted($args['id']) : '';
+        $contract_id = $db->quoted((string) ($args['contract_id'] ?? ''));
 
         $query = "SELECT id
         FROM termsofemployment
             WHERE
                 deleted=0
-                AND contract_id = '{$args['contract_id']}'
+                AND contract_id = {$contract_id}
                 {$id_select}";
 
         $sql_result = $db->query($query);
@@ -85,28 +87,28 @@ class TermsOfEmploymentApi {
         
 
         $date = new DateTime($args['date_start']);
-        $startDate = $date->format('Y-m-d');
+        $startDate = $db->quoted($date->format('Y-m-d'));
 
         if(empty($args['date_end'])) {
             $args['date_end'] = $args['date_start'];
         }
 
         $date = new DateTime($args['date_end']);
-        $endDate = $date->format('Y-m-d');
+        $endDate = $db->quoted($date->format('Y-m-d'));
 
         $query = "SELECT id 
         FROM termsofemployment 
             WHERE 
                 deleted=0 
-                AND contract_id = '{$args['contract_id']}' 
+                AND contract_id = {$contract_id} 
                 {$id_select} 
                 AND (
                     (
-                    DATE(term_starting_date) BETWEEN DATE('{$startDate}') AND DATE('{$endDate}') 
-                    OR DATE(term_ending_date) BETWEEN DATE('{$startDate}') AND DATE('{$endDate}')
+                    DATE(term_starting_date) BETWEEN DATE({$startDate}) AND DATE({$endDate}) 
+                    OR DATE(term_ending_date) BETWEEN DATE({$startDate}) AND DATE({$endDate})
                     )
                     OR
-                    DATE(term_ending_date) >= DATE('{$endDate}')
+                    DATE(term_ending_date) >= DATE({$endDate})
                     OR
                     term_ending_date IS NULL
                 )";
@@ -121,9 +123,9 @@ class TermsOfEmploymentApi {
         FROM termsofemployment
             WHERE 
                 deleted=0 
-                AND contract_id = '{$args['contract_id']}' 
+                AND contract_id = {$contract_id} 
                 {$id_select} 
-                AND DATE(term_ending_date) = DATE_ADD(DATE('{$startDate}'), INTERVAL -1 DAY)";
+                AND DATE(term_ending_date) = DATE_ADD(DATE({$startDate}), INTERVAL -1 DAY)";
 
         $sql_result = $db->query($query);
 
@@ -149,7 +151,7 @@ class TermsOfEmploymentApi {
         global $db;
         $query = "SELECT term_starting_date, term_ending_date, contract_id "
             . "FROM termsofemployment "
-            . "WHERE id='$id'";
+            . "WHERE id = " . $db->quoted((string) $id);
         $result = $db->query($query);
         return $db->fetchByAssoc($result);
     }
@@ -157,11 +159,12 @@ class TermsOfEmploymentApi {
     protected function getIdsOfOuterTerms($contract_id, $term_starting_date, $term_ending_date)
     {
         global $db;
+        $term_ending_date_sql = '' !== (string) $term_ending_date ? $db->quoted($term_ending_date) : "'2099-12-31'";
         $query = "SELECT t1.id, t2.id "
             . "FROM termsofemployment t1 JOIN termsofemployment t2 ON t1.contract_id = t2.contract_id "
-            . "WHERE t1.deleted = 0 AND t2.deleted = 0 AND t1.contract_id = '$contract_id'"
-            . "AND t1.term_ending_date < '$term_starting_date' AND t2.term_starting_date > "
-            . "IF ('$term_ending_date' != '', '$term_ending_date', '2099-12-31')";
+            . "WHERE t1.deleted = 0 AND t2.deleted = 0 AND t1.contract_id = " . $db->quoted((string) $contract_id) . " "
+            . "AND t1.term_ending_date < " . $db->quoted((string) $term_starting_date) . " "
+            . "AND t2.term_starting_date > {$term_ending_date_sql}";
         $result = $db->query($query);
         return $db->fetchByAssoc($result);
     }

@@ -65,7 +65,7 @@ class AccessChecker
 
     protected function hasAddAccess()
     {
-        return true;
+        return $this->parent->ACLAccess('view');
     }
 
     protected function hasPinAccess()

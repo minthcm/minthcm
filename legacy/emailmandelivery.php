@@ -46,5 +46,11 @@
  */
 
 require_once('include/entryPoint.php');
+
+$sapi_type = php_sapi_name();
+if (substr($sapi_type, 0, 3) != 'cli') {
+    sugar_die("emailmandelivery.php is CLI only.");
+}
+
 include_once('modules/EmailMan/EmailManDelivery.php');
 sugar_cleanup();

@@ -2,7 +2,6 @@
 
 namespace MintHCM\Lib\MintLogic\Modules\TermsOfEmployment\Validators;
 
-use DBManagerFactory;
 use MintHCM\Lib\MintLogic\Exceptions\ValidationException;
 use MintHCM\Lib\MintLogic\Validator;
 
@@ -14,13 +13,13 @@ class LastTermClosedValidator extends Validator
             return;
         }
 
-        $db = DBManagerFactory::getInstance();
-        $id_select = !empty($bean->id) ? "AND id != '{$bean->id}'" : '';
+        $db = $this->getDb();
+        $id_select = !empty($bean->id) ? 'AND id != ' . $db->quoted($bean->id) : '';
 
         $sql = "SELECT id
                 FROM termsofemployment
                 WHERE deleted = 0
-                  AND contract_id = '{$bean->contract_id}'
+                  AND contract_id = {$db->quoted($bean->contract_id)}
                   AND term_ending_date IS NULL
                   {$id_select}";
 

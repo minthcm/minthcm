@@ -109,5 +109,6 @@ $mod_strings = array (
   'LBL_PREVIEW_POSTALCODE' => '60-650',
   'LBL_PREVIEW_STATE' => 'Wielkopolska',
   'LBL_PREVIEW_COUNTRY' => 'Polska',
+  'ERR_PDF_TEMPLATE_NOT_ALLOWED' => 'The PDF template contains a construct that is not allowed (for example a PHP function call or an include). Remove it from the template and try again.',
 );
 ?>

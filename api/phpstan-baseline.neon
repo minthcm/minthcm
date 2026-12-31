@@ -2017,6 +2017,12 @@ parameters:
 			path: lib/MintLogic/Modules/SpentTime/logicdefs.php
 
 		-
+			message: '#^Call to static method getInstance\(\) on an unknown class DBManagerFactory\.$#'
+			identifier: class.notFound
+			count: 1
+			path: lib/MintLogic/Validator.php
+
+		-
 			message: '#^Call to method getTimestamp\(\) on an unknown class SugarDateTime\.$#'
 			identifier: class.notFound
 			count: 2
@@ -2047,22 +2053,10 @@ parameters:
 			path: lib/MintLogic/Modules/WorkSchedules/Validators/WorkSchedulesTypeExistsValidator.php
 
 		-
-			message: '#^Call to static method getInstance\(\) on an unknown class DBManagerFactory\.$#'
-			identifier: class.notFound
-			count: 1
-			path: lib/MintLogic/Modules/WorkSchedules/Validators/WorkSchedulesTypeExistsValidator.php
-
-		-
 			message: '#^Instantiated class SugarDateTime not found\.$#'
 			identifier: class.notFound
 			count: 2
 			path: lib/MintLogic/Modules/WorkSchedules/Validators/WorkSchedulesTypeExistsValidator.php
-
-		-
-			message: '#^Call to static method getInstance\(\) on an unknown class DBManagerFactory\.$#'
-			identifier: class.notFound
-			count: 1
-			path: lib/MintLogic/Modules/WorkSchedules/Validators/WorkSchedulesTypeWorkOffValidator.php
 
 		-
 			message: '#^Access to property \$id on an unknown class User\.$#'
@@ -2155,34 +2149,16 @@ parameters:
 			path: lib/MintLogic/Modules/Workplaces/logicdefs.php
 
 		-
-			message: '#^Call to static method getInstance\(\) on an unknown class DBManagerFactory\.$#'
-			identifier: class.notFound
-			count: 1
-			path: lib/MintLogic/Modules/_example/Validators/ExampleValidator.php
-
-		-
 			message: '#^If condition is always true\.$#'
 			identifier: if.alwaysTrue
 			count: 1
 			path: lib/MintLogic/Modules/_example/logicdefs.php
 
 		-
-			message: '#^Call to static method getInstance\(\) on an unknown class DBManagerFactory\.$#'
-			identifier: class.notFound
-			count: 1
-			path: lib/MintLogic/Validators/DelegationValidator.php
-
-		-
 			message: '#^Function translate not found\.$#'
 			identifier: function.notFound
 			count: 6
 			path: lib/MintLogic/Validators/IsInRange.php
-
-		-
-			message: '#^Call to static method getInstance\(\) on an unknown class DBManagerFactory\.$#'
-			identifier: class.notFound
-			count: 1
-			path: lib/MintLogic/Validators/ReservationValidator.php
 
 		-
 			message: '#^Call to an undefined static method MintHCM\\Utils\\LegacyConnector\:\:getGroupWhere\(\)\.$#'

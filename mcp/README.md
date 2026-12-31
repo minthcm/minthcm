@@ -332,6 +332,13 @@ Click **Get New Access Token**. A browser window opens with the MintHCM login an
 
 With the token set, send a `GET` request to `<site_url>/mcp/` — the server returns a list of all available MCP tools. This confirms the connection is working and the token is valid.
 
+## Tool authorization
+
+MCP tools in `Capabilities/Tools/` delegate to AI Tools in `legacy/include/AI/Tools/Implementations/`, which run as the authenticated user. Every tool must enforce ACL on two levels — both are provided by `MintHCM\AI\Tools\AbstractTool`:
+
+- `checkPermissions($module, $action)` — module-level gate plus the admin-configured blacklist. It passes for *Owner* / *Group* roles regardless of the record, so on its own it is enough only for list-based operations (`get_list()` / `create_new_list_query()` add the owner and Security Group filter).
+- `assertRecordAccess($bean, $action)` — record-level check via `$bean->ACLAccess()` (owner, Security Groups and bean-level `ACLAccess()` overrides, also those in project `custom/`). Call it on every concrete record a tool reads or changes: `edit` before update / link / unlink, `delete` before delete, `save` on a new bean right before `save()`, `view` on records that are only read. For the related record of a link use `loadRelatedRecordForLinkChange($link, $related_id)` — it loads the record from the module the relationship really points to and requires `edit` instead of `view` when link / unlink rewrites the related record (one-to-many relationship whose foreign key is on the related side).
+
 ## Internal session token
 
 The route `internal/session-token` allows CORS from the app origin (`site_url`) and the local Vite dev server (`http://localhost:5173`). Both are listed in `Auth/Internal/TrustedOrigins.php`.

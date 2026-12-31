@@ -59,6 +59,10 @@ class MonthInfoService
                     $module_name,
                     $row['id']
                 );
+                $can_view = $bean->ACLAccess('view');
+                if (!$can_view) {
+                    continue;
+                }
                 $attributes = array_map(function ($value) {
                         return is_string($value)
                         ? (\DateTime::createFromFormat('Y-m-d H:i:s', $value)
@@ -68,7 +72,7 @@ class MonthInfoService
                 }, array_slice($row, 1));
                 $attributes['acl_access'] = [
                     'edit' => $bean->ACLAccess('edit'),
-                    'view' => $bean->ACLAccess('view'),
+                    'view' => $can_view,
                     'delete' => $bean->ACLAccess('delete'),
                 ];
                 $data[][$value] = [

@@ -114,6 +114,13 @@ class KudosController
         chdir('../legacy');
         if (!$id) {
             $kudos = \BeanFactory::newBean('Kudos');
+            if (!$kudos->ACLAccess('edit')) {
+                return $this->failFromLegacy($response, 403);
+            }
+            $gifted_employee = empty($gifted_user_id) ? null : \BeanFactory::getBean('Employees', $gifted_user_id);
+            if (empty($gifted_employee->id)) {
+                return $this->failFromLegacy($response, 400);
+            }
             $kudos->description = $message;
             $kudos->assigned_user_id = $current_user->id;
             $kudos->employee_id = $gifted_user_id;
@@ -122,12 +129,10 @@ class KudosController
         } else {
             $kudos = \BeanFactory::getBean('Kudos', $id);
             if (empty($kudos->id)) {
-                $response = $response->withStatus(404);
-                return $response;
+                return $this->failFromLegacy($response, 404);
             }
             if (!$kudos->ACLAccess('edit')) {
-                $response = $response->withStatus(403);
-                return $response;
+                return $this->failFromLegacy($response, 403);
             }
             $kudos->description = $message;
             $kudos->private = $private;
@@ -146,17 +151,24 @@ class KudosController
         if ($id) {
             $kudos = \BeanFactory::getBean('Kudos', $id);
             if (empty($kudos->id)) {
-                $response = $response->withStatus(404);
-                return $response;
+                return $this->failFromLegacy($response, 404);
             }
             if (!$kudos->ACLAccess('delete')) {
-                $response = $response->withStatus(403);
-                return $response;
+                return $this->failFromLegacy($response, 403);
             }
             $kudos->mark_deleted($id);
         }
         chdir('../api');
         return $response;
+    }
+
+    /**
+     * Restores the API working directory (changed to legacy for BeanFactory) before an early error return.
+     */
+    private function failFromLegacy(Response $response, int $status): Response
+    {
+        chdir('../api');
+        return $response->withStatus($status);
     }
 
     private function getDrawerKudoses(int $page, string $list_type): array

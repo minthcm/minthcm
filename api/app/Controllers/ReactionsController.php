@@ -48,6 +48,7 @@ namespace MintHCM\Api\Controllers;
 use Doctrine\ORM\EntityManagerInterface;
 use MintHCM\Api\Entities\Reactions;
 use MintHCM\Api\Repositories\ReactionRepository;
+use MintHCM\Data\BeanFactory;
 use Psr\Http\Message\ServerRequestInterface as Request;
 use Slim\Psr7\Response;
 use Throwable;
@@ -66,6 +67,16 @@ class ReactionsController
         $response = $response->withHeader('Content-type', 'application/json');
         $parent_id = $request->getAttribute('parent_id');
         $parent_type = $request->getAttribute('parent_type');
+
+        $parent = BeanFactory::getBean($parent_type, $parent_id);
+        if (empty($parent->id)) {
+            $response = $response->withStatus(404);
+            return $response;
+        }
+        if (!$this->canReactToParent($parent)) {
+            $response = $response->withStatus(403);
+            return $response;
+        }
 
         /** @var ReactionRepository */
         $repository = $this->entityManager->getRepository(Reactions::class);
@@ -96,6 +107,16 @@ class ReactionsController
 
         if (empty($reaction_type)) {
             $response = $response->withStatus(400);
+            return $response;
+        }
+
+        $parent = BeanFactory::getBean($parent_type, $parent_id);
+        if (empty($parent->id)) {
+            $response = $response->withStatus(404);
+            return $response;
+        }
+        if (!$this->canReactToParent($parent)) {
+            $response = $response->withStatus(403);
             return $response;
         }
 
@@ -151,5 +172,27 @@ class ReactionsController
         }
 
         return $response;
+    }
+
+    /**
+     * A comment is only as visible as the record it is attached to, so for comments
+     * access is checked on the commented record. Announced kudos are public (visible
+     * to everyone on the wall), so reacting to them does not require view access
+     * to the record itself.
+     */
+    protected function canReactToParent(object $parent): bool
+    {
+        if ('Comments' === $parent->module_name) {
+            $parent = empty($parent->parent_type) || empty($parent->parent_id)
+                ? null
+                : BeanFactory::getBean($parent->parent_type, $parent->parent_id);
+            if (empty($parent->id)) {
+                return false;
+            }
+        }
+        if ('Kudos' === $parent->module_name && !empty($parent->announced)) {
+            return true;
+        }
+        return $parent->ACLAccess('view');
     }
 }

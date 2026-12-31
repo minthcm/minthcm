@@ -126,6 +126,9 @@ class EmployeeCreator
         $sql = "SELECT employee_id FROM candidates_employees WHERE candidate_id ='{$this->candidate_bean->id}' AND deleted=0 LIMIT 1;";
         $result_employee_id = $db->getOne($sql);
         $related_employee_bean = BeanFactory::getBean(self::EMPLOYEES_MODULE_NAME, $result_employee_id);
+        if (!$related_employee_bean->ACLAccess('edit')) {
+            throw new CandidatureConversionAccessDeniedException('No edit access to the related employee.');
+        }
 
         $this->updateEmployeeStatus($related_employee_bean);
         $this->updateEmployeeCompetencies($related_employee_bean);

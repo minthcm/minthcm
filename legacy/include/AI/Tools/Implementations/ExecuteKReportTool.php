@@ -86,6 +86,12 @@ class ExecuteKReportTool extends AbstractTool implements ToolInterface
     ): ToolResult {
         try {
             $this->checkPermissions('KReports');
+            $report = \BeanFactory::getBean('KReports', $report_id);
+            if (!$report || empty($report->id)) {
+                throw new \RuntimeException("Report with id '{$report_id}' not found");
+            }
+            $this->assertRecordAccess($report, 'view');
+
             [$resolved_offset, $resolved_limit] = $this->processPaginationParams($offset, $limit);
 
             $conditions = $this->buildConditionsArray($report_id, $filters);

@@ -30,7 +30,8 @@ export const useSetupWizardStore = defineStore('setup-wizard', () => {
         {
             title: 'LBL_MINT4_SETUP_WIZARD_COOKIES_TITLE',
             component: SetupWizardCookies,
-            backLabel: 'LBL_MINT4_DECLINE',
+            // Not "Decline": browser extensions that reject cookie banners would click it and log the user out.
+            backLabel: 'LBL_MINT4_USER_MENU_LOGOUT',
             nextLabel: 'LBL_MINT4_ACCEPT',
         },
         {

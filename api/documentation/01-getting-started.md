@@ -4,7 +4,7 @@ This guide will help you set up your development environment and make your first
 
 ## Prerequisites
 
-- PHP 8.2
+- PHP 8.2, 8.3 or 8.4
 - Composer
 - MySQL/MariaDB
 - Working MintHCM installation

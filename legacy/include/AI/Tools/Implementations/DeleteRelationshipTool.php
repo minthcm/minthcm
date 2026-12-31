@@ -94,6 +94,7 @@ class DeleteRelationshipTool extends AbstractTool implements ToolInterface
         if (!$bean || empty($bean->id)) {
             throw new \RuntimeException("Record with ID {$record_id} not found in module {$module_name}.");
         }
+        $this->assertRecordAccess($bean, 'edit');
 
         $field_defs = (array) ($bean->field_defs ?? []);
         $rel_def = $field_defs[$relationship_name] ?? null;
@@ -108,19 +109,11 @@ class DeleteRelationshipTool extends AbstractTool implements ToolInterface
             );
         }
 
-        $related_module = $rel_def['module'] ?? $rel_def['bean_name'] ?? null;
-
         if (!$bean->load_relationship($relationship_name)) {
             throw new \RuntimeException("Failed to load relationship '{$relationship_name}' on module '{$module_name}'.");
         }
-
-        if ($related_module === null && method_exists($bean->{$relationship_name}, 'getRelatedModuleName')) {
-            $resolved = $bean->{$relationship_name}->getRelatedModuleName();
-            $related_module = $resolved ? (string) $resolved : null;
-        }
-        if (is_string($related_module) && $related_module !== '') {
-            $this->checkPermissions($related_module, 'view');
-        }
+        // Fail closed when the related record is gone: Link2::remove() cannot unlink it anyway.
+        $this->loadRelatedRecordForLinkChange($bean->{$relationship_name}, $related_id);
 
         $existing = $bean->{$relationship_name}->get();
         if (!is_array($existing)) {

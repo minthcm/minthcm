@@ -17,37 +17,36 @@ class PositionsController
 
     public function getCompetencies(Request $request, Response $response, array $args): Response
     {
-        $module = $request->getAttribute('module');
-        $recordId = $request->getAttribute('record_id');
-        $response = $response->withHeader('Content-type', 'application/json');
-        $competencies = [];
-        $entity = $this->getEntity($module);
-        $competencies = $this->entityManager->getRepository($entity::class)->getCompetencies($recordId);
-        $response = $response->withStatus(200);
-        $response->getBody()->write(json_encode($competencies));
-        return $response;
+        return $this->getRelatedData($request, $response, 'getCompetencies');
     }
 
     public function getResponsibilities(Request $request, Response $response, array $args): Response
     {
+        return $this->getRelatedData($request, $response, 'getResponsibilities');
+    }
+
+    protected function getRelatedData(Request $request, Response $response, string $repository_method): Response
+    {
         $module = $request->getAttribute('module');
         $recordId = $request->getAttribute('record_id');
         $response = $response->withHeader('Content-type', 'application/json');
-        $responsibilities = [];
-        $entity = $this->getEntity($module);
-        $responsibilities = $this->entityManager->getRepository($entity::class)->getResponsibilities($recordId);
+
+        $entity_class = "MintHCM\\Api\\Entities\\$module";
+        $repository = class_exists($entity_class) ? $this->entityManager->getRepository($entity_class) : null;
+        if (!$repository || !method_exists($repository, $repository_method)) {
+            return $response->withStatus(400);
+        }
+
+        $record = $repository->find($recordId);
+        if (empty($record)) {
+            return $response->withStatus(404);
+        }
+        if (!$record->hasAccess('view')) {
+            return $response->withStatus(403);
+        }
+
         $response = $response->withStatus(200);
-        $response->getBody()->write(json_encode($responsibilities));
+        $response->getBody()->write(json_encode($repository->$repository_method($recordId)));
         return $response;
     }
-
-    private function getEntity(string $entity_name)
-    {
-        $class = "MintHCM\\Api\\Entities\\$entity_name";
-        if (! class_exists($class)) {
-            throw new \Exception("Entity class $class does not exist");
-        }
-        return new $class();
-    }
-
 }

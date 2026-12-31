@@ -101,7 +101,7 @@ $routes = array(
         ),
     ),
     "logout" => array(
-        "method" => array("POST", 'get'),
+        "method" => array("POST"),
         "path" => "/logout",
         "class" => AuthController::class,
         "function" => 'logout',

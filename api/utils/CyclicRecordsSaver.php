@@ -6,6 +6,8 @@ use DateTimeZone;
 use MintHCM\Data\BeanFactory;
 use MintHCM\Data\MintBean;
 use MintHCM\Data\TimeDate;
+use MintHCM\Lib\Security\CyclicRecordsAccess;
+use MintHCM\Lib\Security\CyclicRecordsAccessDeniedException;
 use Doctrine\ORM\EntityManagerInterface;
 use Exception;
 
@@ -203,6 +205,7 @@ class CyclicRecordsSaver
      *
      * @param string[] $ids
      * @return int number of records updated
+     * @throws CyclicRecordsAccessDeniedException when any id is not an editable child of this bean
      */
     public function updateFromPlan(array $ids): int
     {
@@ -213,14 +216,14 @@ class CyclicRecordsSaver
         $parent_duration = $this->getDurationInSeconds();
         $parent_related_ids = $this->getRelatedIds();
 
-        $child_beans = [];
-        foreach ($ids as $child_id) {
-            $child_bean = BeanFactory::getBean($this->bean->module_name, $child_id);
-            if (empty($child_bean->id)) {
-                continue;
-            }
-            $child_beans[] = $child_bean;
+        // Validate the whole batch before anything is written: every id must be an editable
+        // child of this bean's series, otherwise the batch is rejected without partial updates.
+        $access = CustomLoader::getObject(CyclicRecordsAccess::class);
+        $checked = $access->filterUpdatableChildren($this->bean, $ids);
+        if (!empty($checked['denied'])) {
+            throw new CyclicRecordsAccessDeniedException($checked['denied']);
         }
+        $child_beans = $checked['children'];
         // Order matches the original occurrence sequence, independent of the
         // (unordered) IDs the frontend sent, so it can be zipped against the
         // freshly-recalculated sequence of start dates below.

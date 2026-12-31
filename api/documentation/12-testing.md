@@ -1,6 +1,6 @@
 # Testing
 
-Testing ensures your API works correctly and prevents regressions. The MintHCM API uses **PHPUnit 11** (`phpunit/phpunit ^11.5` in `api/composer.json`, PHP 8.2) for unit tests.
+Testing ensures your API works correctly and prevents regressions. The MintHCM API uses **PHPUnit 11** (`phpunit/phpunit ^11.5` in `api/composer.json`, PHP 8.2–8.4) for unit tests.
 
 Run the unit tests after every implementation and after manual testing, before committing.
 
@@ -434,7 +434,7 @@ public function testMockReturnsValue(): void
 
 ## Continuous Integration
 
-The repository CI (`.gitlab-ci.yml`) does not run the API unit tests. To run them in a pipeline, use PHP 8.2 and run the suite from `api/`:
+The repository CI (`.gitlab-ci.yml`) does not run the API unit tests. To run them in a pipeline, use PHP 8.2, 8.3 or 8.4 and run the suite from `api/`:
 
 ```bash
 cd api

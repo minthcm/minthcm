@@ -1,4 +1,7 @@
+# The root .htaccess sets DirectoryIndex to vue/dist/index.html, which is inherited here
+# and would turn the MCP endpoint (<site_url>/mcp/) into a 404.
 DirectoryIndex index.php
+
 <IfModule mod_rewrite.c>
 RewriteEngine On
 

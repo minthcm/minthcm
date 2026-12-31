@@ -43,6 +43,7 @@
  * "Supercharged by SuiteCRM" and "Reinvented by MintHCM".
  */
 
+SugarAutoLoader::requireWithCustom('modules/Candidatures/CandidatureConversionAccessDeniedException.php');
 SugarAutoLoader::requireWithCustom('modules/Candidatures/CompetencyRatingCreator.php');
 SugarAutoLoader::requireWithCustom('modules/Candidatures/EmployeeCreator.php');
 SugarAutoLoader::requireWithCustom('modules/Candidatures/AppraisalsLoader.php');
@@ -74,6 +75,8 @@ class CandidatureConverter
 
     public function convert()
     {
+        $this->assertCanConvert();
+
         $beans_for_employee = $this->setModulesBeans();
         if (empty($beans_for_employee)) {
             return false;
@@ -99,6 +102,29 @@ class CandidatureConverter
         return $employee['employee_bean']->id;
     }
 
+    /**
+     * Converting creates or updates an Employee and, when a login is given, a user account,
+     * so the current user needs edit access to the candidature and to Employees,
+     * and must be an admin to create the account.
+     *
+     * @throws CandidatureConversionAccessDeniedException
+     */
+    protected function assertCanConvert(): void
+    {
+        global $current_user;
+
+        $candidature = $this->getConvertedCandidatureBean();
+        if (empty($candidature->id) || !$candidature->ACLAccess('edit')) {
+            throw new CandidatureConversionAccessDeniedException('No edit access to the candidature.');
+        }
+        if (!BeanFactory::newBean(EmployeeCreator::EMPLOYEES_MODULE_NAME)->ACLAccess('edit')) {
+            throw new CandidatureConversionAccessDeniedException('No edit access to Employees.');
+        }
+        if ('' !== (string) $this->converted_candidature_login && !$current_user->isAdmin()) {
+            throw new CandidatureConversionAccessDeniedException('Only an administrator can create a user account.');
+        }
+    }
+
     protected function setModulesBeans()
     {
         $this->converted_candidature_bean = $this->getConvertedCandidatureBean();
@@ -122,9 +148,10 @@ class CandidatureConverter
         );
     }
 
-    protected function getConvertedCandidatureBean(): Candidatures
+    protected function getConvertedCandidatureBean(): ?Candidatures
     {
-        return BeanFactory::getBean(self::CANDIDATURE_MODLE_NAME, $this->converted_candidature_record_id);
+        $candidature = BeanFactory::getBean(self::CANDIDATURE_MODLE_NAME, $this->converted_candidature_record_id);
+        return $candidature instanceof Candidatures ? $candidature : null;
     }
 
     protected function getPositionBean(): Positions

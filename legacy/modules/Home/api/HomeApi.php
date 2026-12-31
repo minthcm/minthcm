@@ -288,6 +288,11 @@ class HomeApi {
     * @return type
     */
    public function rebuildLock() {
+      global $current_user;
+      // Reachable through the viewToolsApi entry point, which is open to all users.
+      if ( !is_admin($current_user) ) {
+         return json_encode(array( 'status' => 'error', 'message' => $GLOBALS['app_strings']['ERR_NOT_ADMIN'] ));
+      }
       try {
          require_once 'modules/Administration/viewToolsRebuild.php';
          //Add rebuild to queue

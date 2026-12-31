@@ -273,6 +273,13 @@ if ($bean->ACLAccess('delete')) {
 }
 ```
 
+#### Rules for endpoints that touch records
+
+- `MintEntity::hasAccess()` (via `LegacyEntityTrait::checkLegacyAccess()`) is **fail-closed on errors**: an exception while evaluating ACL is logged and results in `false`. Modules whose bean does not implement `ACL` are still allowed by design — do not rely on `hasAccess()` for them, gate the action explicitly.
+- Operations on a record that hangs off a parent (comments, reactions, sidepanel/positions panels, related records returned with `links`) must check `ACLAccess('view')` on the **parent/target record**, not on a freshly created child bean. Sample: `CommentsController::get()`, `ReactionsController::react()`, `PositionsController`.
+- Check ACL **before** loading related data, and skip related records the user cannot `view` (see `ModuleController::getRecord()`).
+- The default `Comments\AccessChecker::hasAddAccess()` allows adding a comment only to records the user can `view`; per-module overrides go in `{Module}AccessChecker`.
+
 ### App Strings
 
 Access language strings:

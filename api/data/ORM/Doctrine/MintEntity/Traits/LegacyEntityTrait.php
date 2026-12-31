@@ -30,15 +30,18 @@ trait LegacyEntityTrait
 
     public function checkLegacyAccess(string $view, $is_owner = 'not_set', $in_group = 'not_set'): bool
     {
-        $bean = $this->getMintBean();
         try {
+            $bean = $this->getMintBean();
             if ($bean->bean_implements('ACL')) {
                 return $bean->ACLAccess($view, $is_owner, $in_group) === true;
             }
-        } catch (\Exception $e) {
-            return true;
+        } catch (\Throwable $e) {
+            \LoggerManager::getLogger()->error(
+                'ACL exception for ' . static::class . " (view: {$view}), access denied: " . $e->getMessage()
+            );
+            return false;
         }
-        
+
         return true;
     }
 

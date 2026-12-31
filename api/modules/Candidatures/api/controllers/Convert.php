@@ -2,10 +2,13 @@
 
 namespace MintHCM\Modules\Candidatures\api\controllers;
 
+use CandidatureConversionAccessDeniedException;
 use Doctrine\ORM\EntityManagerInterface;
+use Exception;
 use MintHCM\Utils\LegacyConnector;
 use Psr\Http\Message\ServerRequestInterface as Request;
 use Slim\Exception\HttpBadRequestException;
+use Slim\Exception\HttpForbiddenException;
 use Slim\Psr7\Response;
 
 class Convert
@@ -36,7 +39,9 @@ class Convert
         try {
             $converter_candidature = new LegacyConnector('CandidatureConverter', 'modules/Candidatures/CandidatureConverter.php', [$candidature_id, $username]);
             $created_record_id = $converter_candidature->convert();
-        } catch (\Exception $e) {
+        } catch (CandidatureConversionAccessDeniedException $e) {
+            throw new HttpForbiddenException($request, $e->getMessage());
+        } catch (Exception $e) {
             throw new HttpBadRequestException($request, 'Error converting candidature: ' . $e->getMessage());
         }
 

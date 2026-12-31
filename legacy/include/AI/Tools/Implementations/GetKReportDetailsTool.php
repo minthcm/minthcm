@@ -58,6 +58,7 @@ class GetKReportDetailsTool extends AbstractTool implements ToolInterface
             if (!$bean || !$bean->id) {
                 throw new \RuntimeException("Report with id '{$report_id}' not found");
             }
+            $this->assertRecordAccess($bean, 'view');
 
             $report = $bean->toArray();
 

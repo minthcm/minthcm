@@ -9,14 +9,14 @@ class DelegationValidator extends Validator
 {
     public function validate($bean, $field = null)
     {
-        $db = \DBManagerFactory::getInstance();
+        $db = $this->getDb();
         $query = sprintf(
-            "SELECT id FROM %s WHERE deleted = 0 AND name = '%s' AND start_date = '%s' AND end_date = '%s' AND id != '%s'",
+            "SELECT id FROM %s WHERE deleted = 0 AND name = %s AND start_date = %s AND end_date = %s AND id != %s",
             $bean->table_name,
-            $bean->name,
-            $bean->start_date,
-            $bean->end_date,
-            $bean->id
+            $db->quoted((string) $bean->name),
+            $db->quoted((string) $bean->start_date),
+            $db->quoted((string) $bean->end_date),
+            $db->quoted((string) $bean->id)
         );
         if ($db->getOne($query)) {
             throw new ValidationException('ERR_DELEGATION_EXISTS');

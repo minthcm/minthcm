@@ -115,6 +115,7 @@ class CreateRelationshipTool extends AbstractTool implements ToolInterface
         if (!$bean || empty($bean->id)) {
             throw new \RuntimeException("Record with ID {$record_id} not found in module {$module_name}.");
         }
+        $this->assertRecordAccess($bean, 'edit');
 
         $field_defs = (array) ($bean->field_defs ?? []);
         $rel_def = $field_defs[$relationship_name] ?? null;
@@ -135,24 +136,10 @@ class CreateRelationshipTool extends AbstractTool implements ToolInterface
             );
         }
 
-        $related_module = $rel_def['module'] ?? $rel_def['bean_name'] ?? null;
-        if (is_string($related_module) && $related_module !== '') {
-            $this->checkPermissions($related_module, 'view');
-        }
-
         if (!$bean->load_relationship($relationship_name)) {
             throw new \RuntimeException("Failed to load relationship '{$relationship_name}' on module '{$module_name}'.");
         }
-
-        if ($related_module === null && method_exists($bean->{$relationship_name}, 'getRelatedModuleName')) {
-            $resolved = $bean->{$relationship_name}->getRelatedModuleName();
-            $related_module = $resolved ? (string) $resolved : null;
-        }
-        if (!is_string($related_module) || $related_module === '') {
-            throw new \InvalidArgumentException(
-                "Relationship '{$relationship_name}' has unresolved related module. Use get_module_fields and choose a relationship from linkable_relationships."
-            );
-        }
+        $this->loadRelatedRecordForLinkChange($bean->{$relationship_name}, $related_id);
 
         $existing = $bean->{$relationship_name}->get();
         if (!is_array($existing)) {
@@ -164,6 +151,7 @@ class CreateRelationshipTool extends AbstractTool implements ToolInterface
         if (isset($existing_map[$related_id])) {
             $status = 'link_already_existed';
         } else {
+            $additional_values = $this->prepareAdditionalValues($bean->{$relationship_name}, $relationship_name, $additional_values);
             $add_result = $bean->{$relationship_name}->add($related_id, $additional_values);
             if ($add_result === true || (is_array($add_result) && in_array($related_id, $add_result, true))) {
                 $status = 'link_created';
@@ -178,6 +166,71 @@ class CreateRelationshipTool extends AbstractTool implements ToolInterface
             'relationship' => $relationship_name,
             'status' => $status,
         ];
+    }
+
+    /**
+     * Only extra columns declared on the relationship may be set. Keys and system columns
+     * would let the caller retarget the link (M2M row) or overwrite the related record
+     * (one-to-many sets them on the related bean), bypassing the record-level checks above.
+     * Values are escaped because SugarRelationship::addRow()/updateRow() put them into
+     * SQL verbatim; bean relationships store them through SugarBean::save(), which escapes itself.
+     *
+     * @param array<string, mixed> $additional_values
+     *
+     * @return array<string, string|null>
+     */
+    private function prepareAdditionalValues(\Link2 $link, string $relationship_name, array $additional_values): array
+    {
+        if ($additional_values === []) {
+            return [];
+        }
+
+        // SugarRelationship exposes its definition keys through __get().
+        $relationship = $link->getRelationshipObject();
+        $protected_columns = array_filter([
+            'id',
+            'deleted',
+            'date_modified',
+            'modified_user_id',
+            'created_by',
+            $relationship->join_key_lhs,
+            $relationship->join_key_rhs,
+            $relationship->lhs_key,
+            $relationship->rhs_key,
+            $relationship->relationship_role_column,
+        ]);
+
+        $allowed = [];
+        foreach ((array) $relationship->getFields() as $field_def) {
+            $name = (string) ($field_def['name'] ?? '');
+            if ($name !== '' && !in_array($name, $protected_columns, true)) {
+                $allowed[] = $name;
+            }
+        }
+
+        $rejected = array_diff(array_map('strval', array_keys($additional_values)), $allowed);
+        if ($rejected !== []) {
+            throw new \InvalidArgumentException(
+                "additional_values contains fields not allowed for relationship '{$relationship_name}': " . implode(', ', $rejected)
+                . ($allowed !== [] ? '. Allowed fields: ' . implode(', ', $allowed) . '.' : '. This relationship has no additional fields.')
+            );
+        }
+
+        $escape = !($relationship instanceof \One2MBeanRelationship);
+        $prepared = [];
+        foreach ($additional_values as $field => $value) {
+            if ($value !== null && !is_scalar($value)) {
+                throw new \InvalidArgumentException("additional_values.{$field} must be a scalar value.");
+            }
+            $prepared[$field] = ($value === null || !$escape) ? $value : $this->quoteValue((string) $value);
+        }
+
+        return $prepared;
+    }
+
+    protected function quoteValue(string $value): string
+    {
+        return (string) \DBManagerFactory::getInstance()->quote($value);
     }
 
     /**

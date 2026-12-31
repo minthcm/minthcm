@@ -58,6 +58,11 @@ if (!defined('SUGAR_SMARTY_DIR')) {
 class Sugar_Smarty extends Smarty
 {
     public $_filepaths_cache = [];
+    /**
+     * @var bool when true the instance renders content edited by users and exposes only the
+     *           variables explicitly assigned to it (no application strings and no sugar_config)
+     */
+    protected $user_content_sandbox = false;
     protected $_compile_id;
     /**
      * Sugar_Smarty constructor.
@@ -127,6 +132,25 @@ class Sugar_Smarty extends Smarty
         $this->assign("VERSION_MARK", getVersionedPath(''));
     }
 
+    /**
+     * Restricts the instance to rendering content edited by users (e.g. PDF templates): only
+     * assigned variables, a small allowlist of control tags and value modifiers - no PHP
+     * functions, static classes, superglobals, include/fetch/eval or other function plugins.
+     * Always use it before fetch('string:' ...) of a template that a user can edit.
+     *
+     * @see UserContentSecurityPolicy
+     */
+    public function enableUserContentSandbox(): void
+    {
+        require_once 'include/Smarty/UserContentSecurityPolicy.php'; // loaded lazily - only user content rendering needs it
+        UserContentSecurityPolicy::apply($this);
+        $this->user_content_sandbox = true;
+        // fetch() assigns these for trusted templates - make sure nothing assigned earlier stays visible
+        foreach (['APP_LIST_STRINGS', 'APP', 'MOD', 'APP_CONFIG'] as $name) {
+            $this->clearAssign($name);
+        }
+    }
+
     public function registerPHPFunctions(array $functions): void
     {
         foreach ($functions as $function) {
@@ -181,10 +205,12 @@ class Sugar_Smarty extends Smarty
         
         $template = $this->loadTemplatePath($template);
 
-        $this->assign('APP_LIST_STRINGS', $app_list_strings);
-        $this->assign('APP', $app_strings);
-        $this->assign('MOD', $mod_strings);
-        $this->assign('APP_CONFIG', $sugar_config);
+        if (!$this->user_content_sandbox) {
+            $this->assign('APP_LIST_STRINGS', $app_list_strings);
+            $this->assign('APP', $app_strings);
+            $this->assign('MOD', $mod_strings);
+            $this->assign('APP_CONFIG', $sugar_config);
+        }
         $errorLevelStored = 0;
 
         if (!empty($sugar_config['developerMode'])) {

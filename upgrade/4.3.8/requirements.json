@@ -1,0 +1,21 @@
+{
+  "php": {
+    "min": "8.2",
+    "max": "8.4.99"
+  },
+  "mysql": {
+    "min": "8.0"
+  },
+  "elasticsearch": {
+    "min": "7.10",
+    "max": "7.16.99"
+  },
+  "node": {
+    "min": "24.22.1"
+  },
+  "disk_space_mb": 3072,
+  "from_versions": [
+    "4.3.7"
+  ],
+  "notes": "Before upgrading, ensure you have a FULL BACKUP of your database and files. Instances older than 4.3.7 must upgrade to 4.3.7 first. The upgrade removes the installer rule that forced SameSite=None on cookies from legacy/.htaccess and the root .htaccess (backup: <file>.bak.4.3.8); instances that need cross-site cookies (SAML IdP posting back to the ACS URL, MintHCM embedded in an iframe on another domain) must set $sugar_config['session_cookie_samesite'] = 'None' in config_override.php (requires HTTPS)."
+}

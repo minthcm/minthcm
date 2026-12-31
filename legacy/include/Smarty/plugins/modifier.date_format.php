@@ -7,8 +7,11 @@
 
 /**
  * Include the {@link shared.make_timestamp.php} plugin
+ *
+ * Loaded by path, not through $smarty->_get_plugin_filepath(): when a compiled template is loaded
+ * from cache, Smarty requires this file in a scope without $smarty.
  */
-require_once $smarty->_get_plugin_filepath('shared', 'make_timestamp');
+require_once __DIR__ . '/shared.make_timestamp.php';
 /**
  * Smarty date_format modifier plugin
  *

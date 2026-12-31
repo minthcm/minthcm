@@ -66,6 +66,24 @@ if ($module != '' && $action != '') {
         if (!class_exists($className)) {
             $className = $module . 'Api';
         }
+        // Only public instance methods declared in the module's own Api class can be called
+        // (no inherited, static, magic or non-public methods).
+        try {
+            $apiMethod = new ReflectionMethod($className, $action);
+        } catch (ReflectionException $e) {
+            die('Invalid request');
+        }
+        $allowedClasses = array_map('strtolower', [$module . 'Api', 'Custom' . $module . 'Api']);
+        if (
+            !$apiMethod->isPublic()
+            || $apiMethod->isStatic()
+            || $apiMethod->isConstructor()
+            || $apiMethod->isDestructor()
+            || str_starts_with($action, '__')
+            || !in_array(strtolower($apiMethod->getDeclaringClass()->getName()), $allowedClasses, true)
+        ) {
+            die('Invalid request');
+        }
         $apiObj = new $className();
         $return = $apiObj->$action($_POST);
     } catch (Exception $e) {

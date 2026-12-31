@@ -89,6 +89,7 @@ class UpdateRecordTool extends AbstractTool implements ToolInterface
             if (!$record || empty($record->id)) {
                 return $this->errorResult("Record with ID {$id} not found in module {$module_name}.");
             }
+            $this->assertRecordAccess($record, 'edit');
 
             $validators = [];
             foreach ($attributes as $field => $value) {

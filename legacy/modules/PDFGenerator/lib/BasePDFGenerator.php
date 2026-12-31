@@ -55,6 +55,8 @@ if (file_exists('custom/include/tcpdf/tcpdf.php')) {
 }
 require_once 'modules/PDFGenerator/lib/MintPDF.php';
 require_once 'modules/PDFGenerator/lib/simple_html_dom.php';
+require_once 'modules/PDFGenerator/lib/PDFTemplateRenderer.php';
+require_once 'include/Sugar_Smarty.php';
 
 #[\AllowDynamicProperties]
 class BasePDFGenerator
@@ -192,15 +194,23 @@ class BasePDFGenerator
 
     protected function parseSmarty($field_defs, $tpl_str, $bean)
     {
-
-        require_once 'include/Sugar_Smarty.php';
-        $ss = new Sugar_Smarty();
-
+        $variables = array();
         foreach ($field_defs as &$field) {
-            $ss->assign($field['name'], $this->prepareFieldValue($field, $bean));
+            $variables[$field['name']] = $this->prepareFieldValue($field, $bean);
         }
-        $tpl_str = $ss->fetch('string:' . $tpl_str);
-        return $tpl_str;
+        try {
+            return $this->createTemplateRenderer()->render(new Sugar_Smarty(), $tpl_str, $variables);
+        } catch (\Throwable $e) {
+            // Fail closed: nothing from the template is executed. The exception message quotes the template
+            // (it may contain record data), so only its class is logged.
+            $GLOBALS['log']->security('PDFGenerator: template ' . ($this->pdftemplate->id ?? '') . ' rejected by Smarty sandbox (' . get_class($e) . ')');
+            return translate('ERR_PDF_TEMPLATE_NOT_ALLOWED', 'PDFGenerator');
+        }
+    }
+
+    protected function createTemplateRenderer()
+    {
+        return new PDFTemplateRenderer();
     }
 
     protected function analize($tpl, $bean)

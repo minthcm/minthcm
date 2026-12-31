@@ -111,7 +111,7 @@ git checkout -b fix/issue-123-short-description
 
 | Component | Version |
 |-----------|---------|
-| PHP | 8.2 |
+| PHP | 8.2, 8.3 or 8.4 |
 | MySQL | 8.0 / MariaDB 10.5–10.11 |
 | Elasticsearch | 7.10–7.16 |
 | Node.js | 26 LTS (recommended) or 24.22.1+ |

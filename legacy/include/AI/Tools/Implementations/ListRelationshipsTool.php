@@ -3,6 +3,7 @@
 namespace MintHCM\AI\Tools\Implementations;
 
 use MintHCM\AI\Tools\AbstractTool;
+use MintHCM\AI\Tools\Exceptions\ModuleNotAllowedException;
 use MintHCM\AI\Tools\ToolInterface;
 use MintHCM\AI\Tools\ToolSchema;
 use MintHCM\AI\Tools\ToolResult;
@@ -80,9 +81,10 @@ class ListRelationshipsTool extends AbstractTool implements ToolInterface
     private function collectConnections(string $module_name, string $record_id): array
     {
         $bean = \BeanFactory::getBean($module_name, $record_id);
-        if (!$bean || empty($bean->field_defs)) {
+        if (!$bean || empty($bean->id) || empty($bean->field_defs)) {
             throw new \RuntimeException("Record '{$record_id}' in module '{$module_name}' not found or not accessible.");
         }
+        $this->assertRecordAccess($bean, 'view');
 
         $result = [];
         foreach ($bean->field_defs as $field_name => $def) {
@@ -100,6 +102,13 @@ class ListRelationshipsTool extends AbstractTool implements ToolInterface
                 $related_module = $bean->{$field_name}->getRelatedModuleName() ?: null;
             }
             if (!is_string($related_module) || $related_module === '') {
+                continue;
+            }
+
+            // Skip modules the user cannot view (ACL or MCP blacklist) instead of leaking their record IDs.
+            try {
+                $this->checkPermissions($related_module, 'view');
+            } catch (ModuleNotAllowedException) {
                 continue;
             }
 
