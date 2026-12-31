@@ -2,7 +2,7 @@
 /**
  * Post-upgrade script: Remove the google_auth_json setting (#188326).
  *
- * 4.3.4 drops Google Calendar sync, so the Google API credentials kept in
+ * 4.3.8 drops Google Calendar sync, so the Google API credentials kept in
  * $sugar_config['google_auth_json'] are no longer used. The key may live in
  * legacy/config.php (default config, '' value) and in legacy/config_override.php
  * (saved by the removed Google Calendar settings page).
@@ -18,7 +18,7 @@ use Symfony\Component\Console\Output\OutputInterface;
 
 return function (OutputInterface $output): bool
 {
-    // upgrade/4.3.4/post_upgrade/ -> project root is three levels up.
+    // upgrade/4.3.8/post_upgrade/ -> project root is three levels up.
     $legacy_dir = __DIR__ . '/../../../legacy';
 
     $files = [
@@ -49,7 +49,7 @@ return function (OutputInterface $output): bool
             continue;
         }
 
-        $backup = $file . '.bak.4.3.4';
+        $backup = $file . '.bak.4.3.8';
         if (!file_exists($backup) && !@copy($file, $backup)) {
             $output->writeln("  <error>Could not back up {$name} to " . basename($backup) . ". Aborting.</error>");
             return false;

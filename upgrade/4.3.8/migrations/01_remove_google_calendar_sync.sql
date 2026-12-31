@@ -1,6 +1,6 @@
 -- Migration: remove Google Calendar synchronization leftovers (#188326).
 --
--- 4.3.4 drops Google Calendar sync (SuiteCRM 7.15 replaced GoogleSync with CalendarSync,
+-- 4.3.8 drops Google Calendar sync (SuiteCRM 7.15 replaced GoogleSync with CalendarSync,
 -- which MintHCM does not take over). The code is gone, so on upgraded instances:
 --   - schedulers running function::syncGoogleCalendar (and their queued jobs) would try to
 --     call a non-existent function,
