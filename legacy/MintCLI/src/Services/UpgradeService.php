@@ -23,6 +23,11 @@ class UpgradeService
         'api/app/Entities',
     ];
 
+    /**
+     * Sources of the compiled legacy JS: legacy/jssource/src_files/{path} is built to legacy/{path}.
+     */
+    const JS_SOURCE_DIR = 'legacy/jssource/src_files';
+
     private OutputInterface $output;
     private string $last_error = '';
     private string $git_user   = '';
@@ -102,7 +107,7 @@ class UpgradeService
      */
     public function gitCheckout(string $tag): bool
     {
-        if (!$this->discardIgnoredPaths()) {
+        if (!$this->discardIgnoredPaths() || !$this->discardCompiledJs()) {
             return false;
         }
 
@@ -130,6 +135,34 @@ class UpgradeService
             }
 
             exec('git clean -fd -- ' . escapeshellarg($path) . ' 2>&1');
+        }
+
+        return true;
+    }
+
+    /**
+     * Reset compiled JS files that differ from the current commit. Every instance rebuilds them
+     * from JS_SOURCE_DIR, so they show up as local changes and block the checkout when the target
+     * tag changes them too. instance:rebuild recreates them after the checkout.
+     */
+    private function discardCompiledJs(): bool
+    {
+        $changed = array_filter(explode("\0", (string) shell_exec('git diff --name-only -z HEAD -- legacy 2>/dev/null')));
+        $compiled = array_filter(
+            $changed,
+            fn(string $file) => str_ends_with($file, '.js')
+                && is_file(self::JS_SOURCE_DIR . '/' . substr($file, strlen('legacy/')))
+        );
+        if (empty($compiled)) {
+            return true;
+        }
+
+        $this->log('Discarding local changes in compiled JS files: ' . implode(', ', $compiled));
+        exec('git checkout HEAD -- ' . implode(' ', array_map('escapeshellarg', $compiled)) . ' 2>&1', $out, $code);
+        if ($code !== 0) {
+            $this->last_error = "Could not reset compiled JS files:\n" . implode("\n", $out);
+            $this->logError($this->last_error);
+            return false;
         }
 
         return true;
