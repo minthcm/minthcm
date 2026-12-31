@@ -2,7 +2,9 @@
     "name": "google/apiclient",
     "type": "library",
     "description": "Client library for Google APIs",
-    "keywords": ["google"],
+    "keywords": [
+        "google"
+    ],
     "homepage": "http://developers.google.com/api-client-library/php",
     "license": "Apache-2.0",
     "require": {
@@ -11,7 +13,6 @@
         "google/apiclient-services": "~0.350",
         "firebase/php-jwt": "^6.0||^7.0",
         "monolog/monolog": "^2.9||^3.0",
-        "phpseclib/phpseclib": "^3.0.50",
         "guzzlehttp/guzzle": "^7.4.5",
         "guzzlehttp/psr7": "^2.6"
     },
@@ -42,6 +43,9 @@
     "extra": {
         "branch-alias": {
             "dev-main": "2.x-dev"
+        },
+        "component": {
+            "entry": "src/Client.php"
         }
     }
 }

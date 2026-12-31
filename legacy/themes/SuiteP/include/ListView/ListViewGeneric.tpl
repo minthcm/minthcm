@@ -71,7 +71,7 @@
 {assign var="moduleName" value = $moduleList.$currentModule}
 {assign var="hideTable" value=false}
 
-{if $form.headerTpl}
+{if $form && $form.headerTpl}
     {sugar_include type="smarty" file=$form.headerTpl}
 {/if}
 
@@ -214,7 +214,7 @@
 				{counter name="colCounter"}
 			{/foreach}
 			{* add extra column for icons*}
-			<th>{$pageData.additionalDetails.$id}</th>
+			<th>{$pageData.additionalDetails.$id|default:''}</th>
 		</tr>
 		{include file='themes/SuiteP/include/ListView/ListViewPaginationTop.tpl'}
 	</thead>
@@ -285,6 +285,14 @@
 
 						{if $params.customCode}
 							{sugar_evalcolumn_old var=$params.customCode rowData=$rowData}
+						{elseif $params.currency_format}
+							{sugar_currency_format
+							var=$rowData.$col
+							symbol=$params.symbol|default:''
+							currency_id=$params.currency_id
+							convert=$params.convert|default:''
+							currency_symbol=$params.currency_symbol
+							}
 						{else}
 	                       {sugar_field parentFieldArray=$rowData vardef=$params displayType=ListView field=$col}
 
@@ -300,7 +308,7 @@
 					{counter name="colCounter"}
 
 				{/foreach}
-				<td align='right'>{$pageData.additionalDetails.$id}</td>
+					<td align='right'>{$pageData.additionalDetails.$id|default:''}</td>
 		    	</tr>
 		{foreachelse}
 		<tr height='20' class='{$rowColor[0]}S1'>
@@ -352,6 +360,6 @@ function lvg_nav(m,id,act,offset,t){
 {/if}
 
 
-{if $form.footerTpl}
+{if $form && $form.footerTpl}
     {sugar_include type="smarty" file=$form.headerTpl}
 {/if}

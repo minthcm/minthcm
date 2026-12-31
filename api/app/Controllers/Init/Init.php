@@ -182,7 +182,7 @@ class Init
             "full_name" => $current_user->full_name,
             "email" => $current_user->email1,
             "photo" => $current_user->photo,
-            "show_login_wizard" => empty($current_user->getPreference('ut')),
+            "show_login_wizard" => !$current_user->hasCompletedLoginSetup(),
         );
     }
 

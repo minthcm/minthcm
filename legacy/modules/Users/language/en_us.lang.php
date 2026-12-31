@@ -637,9 +637,6 @@ $mod_strings = array(
     'LNK_IMPORT_CAMPAIGNS' => 'Import Campaign',
     // for Google Token/Synchronization settings
     'LBL_GOOGLE_API_SETTINGS' => 'Google Account Synchronization',
-    'LBL_GOOGLE_API_TOKEN' => 'Google API Token',
-    'LBL_GOOGLE_API_TOKEN_HELP' => 'Use this to authorize MintHCM to access your Google Calendar. This is required for synchronization. Don\'t forget to check the "Enable Calendar Sync" checkbox when done.',
-    'LBL_GSYNC_CAL' => 'Enable Calendar Sync',
     // END Google Token/Synchronization settings
     'LBL_POSITION_NAME' => 'Position',
     'LBL_POSITION_ID' => 'Position (ID)',
@@ -672,6 +669,7 @@ $mod_strings = array(
     'LBL_USER_DEACTIVE_SUPERVISOR'=>'The employee you want to deactivate is the current manager of the unit</br> <URL>In order to correctly generate the organizational structure of the department, a new manager should be indicated. Do you want to continue with deactivation?',
     'LBL_DEPUTY'=>'Deputy',
     
+    'LNK_ACCESS_TOKENS' => 'API Access Tokens',
     'LNK_LIST_OUTBOUND_EMAIL_ACCOUNTS' => 'Outbound Email Accounts',
     'LNK_LIST_INBOUND_EMAIL_ACCOUNTS' => 'Inbound Email Accounts',
     'LNK_EXTERNAL_OAUTH_CONNECTIONS' => 'External OAuth Connections',

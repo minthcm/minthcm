@@ -93,7 +93,7 @@ class ElasticSearchIndexer extends AbstractIndexer
      * @param Client|null $client
      * @param int $level the minimum logging level to log to the console (Logger::DEBUG, Logger::INFO, etc.)
      */
-    public function __construct(Client $client = null, $level = Logger::ERROR) // Logger::ERROR dla cronicle
+    public function __construct(?Client $client = null, $level = Logger::ERROR) // Logger::ERROR dla cronicle
     {
         parent::__construct($level);
         $this->client = !empty($client) ? $client : ElasticSearchClientBuilder::getClient();

@@ -69,7 +69,7 @@ class SearchConfigurator
      *
      * @param null|Configurator $configurator
      */
-    public function __construct(Configurator $configurator = null)
+    public function __construct(?Configurator $configurator = null)
     {
         if ($configurator === null) {
             $configurator = new Configurator();
@@ -103,11 +103,9 @@ class SearchConfigurator
             throw new InvalidArgumentException('Search Engine cannot be empty');
         }
 
-        $searchController = 'UnifiedSearch';
-        $enableAod = false;
-
         switch ($engine) {
             case 'BasicSearchEngine':
+                $searchController = 'UnifiedSearch';
                 // Only basic search
                 break;
             default:
@@ -117,7 +115,6 @@ class SearchConfigurator
 
         $this->configurator->config['search']['controller'] = $searchController;
         $this->configurator->config['search']['defaultEngine'] = $engine;
-        $this->configurator->config['aod']['enable_aod'] = $enableAod;
 
         return $this;
     }

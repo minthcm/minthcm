@@ -85,23 +85,4 @@
  
          $this->redirect('index.php?module=Administration&action=index');
      }
- 
-     /**
-      * Saves the configuration getting data from POST.
-      * @param bool $enabled
-      */
-     public function doSaveAODConfig(bool $enabled): void
-     {
-         $cfg = new Configurator();
- 
-         if (!array_key_exists('aod', $cfg->config)) {
-             $cfg->config['aod'] = [
-                 'enable_aod' => '',
-             ];
-         }
- 
-         $cfg->config['aod']['enable_aod'] = $enabled;
- 
-         $cfg->saveConfig();
-     }
  }

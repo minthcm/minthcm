@@ -5,7 +5,7 @@
  * SugarCRM, Inc. Copyright (C) 2004-2013 SugarCRM Inc.
  *
  * SuiteCRM is an extension to SugarCRM Community Edition developed by SalesAgility Ltd.
- * Copyright (C) 2011 - 2018 SalesAgility Ltd.
+ * Copyright (C) 2011 - 2019 SalesAgility Ltd.
  *
  * MintHCM is a Human Capital Management software based on SuiteCRM developed by MintHCM, 
  * Copyright (C) 2018-2024 MintHCM
@@ -537,7 +537,6 @@ $modInvisList[] = 'OAuth2Tokens';
 $beanList['OAuth2Clients'] = 'OAuth2Clients';
 $beanFiles['OAuth2Clients'] = 'modules/OAuth2Clients/OAuth2Clients.php';
 $modInvisList[] = 'OAuth2Clients';
-
 $beanList['OAuth2Codes'] = 'OAuth2Codes';
 $beanFiles['OAuth2Codes'] = 'modules/OAuth2Codes/OAuth2Codes.php';
 $modInvisList[] = 'OAuth2Codes';
@@ -565,7 +564,6 @@ $beanFiles['SurveyQuestionOptions'] = 'modules/SurveyQuestionOptions/SurveyQuest
 $modules_exempt_from_availability_check['SurveyQuestionOptions'] = 'SurveyQuestionOptions';
 $report_include_modules['SurveyQuestionOptions'] = 'SurveyQuestionOptions';
 $modInvisList[] = 'SurveyQuestionOptions';
-
 $beanFiles['ReservationsCalendar'] = 'modules/ReservationsCalendar/ReservationsCalendar.php';
 $beanFiles['ResponsibilityActivities'] = 'modules/ResponsibilityActivities/ResponsibilityActivities.php';
 $beanFiles['Improvements'] = 'modules/Improvements/Improvements.php';

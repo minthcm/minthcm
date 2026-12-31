@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 /*
  * This file is part of PHP CS Fixer.
  *
@@ -15,73 +17,73 @@ namespace PhpCsFixer\Fixer\CastNotation;
 use PhpCsFixer\AbstractFunctionReferenceFixer;
 use PhpCsFixer\FixerDefinition\CodeSample;
 use PhpCsFixer\FixerDefinition\FixerDefinition;
+use PhpCsFixer\FixerDefinition\FixerDefinitionInterface;
 use PhpCsFixer\Tokenizer\Analyzer\ArgumentsAnalyzer;
 use PhpCsFixer\Tokenizer\Token;
 use PhpCsFixer\Tokenizer\Tokens;
 
 /**
  * @author Vladimir Reznichenko <kalessil@gmail.com>
+ *
+ * @no-named-arguments Parameter names are not covered by the backward compatibility promise.
  */
 final class ModernizeTypesCastingFixer extends AbstractFunctionReferenceFixer
 {
-    /**
-     * {@inheritdoc}
-     */
-    public function getDefinition()
+    public function getDefinition(): FixerDefinitionInterface
     {
         return new FixerDefinition(
             'Replaces `intval`, `floatval`, `doubleval`, `strval` and `boolval` function calls with according type casting operator.',
             [
                 new CodeSample(
-                    '<?php
-    $a = intval($b);
-    $a = floatval($b);
-    $a = doubleval($b);
-    $a = strval ($b);
-    $a = boolval($b);
-'
+                    <<<'PHP'
+                        <?php
+                            $a = intval($b);
+                            $a = floatval($b);
+                            $a = doubleval($b);
+                            $a = strval ($b);
+                            $a = boolval($b);
+
+                        PHP,
                 ),
             ],
             null,
-            'Risky if any of the functions `intval`, `floatval`, `doubleval`, `strval` or `boolval` are overridden.'
+            'Risky if any of the functions `intval`, `floatval`, `doubleval`, `strval` or `boolval` are overridden.',
         );
     }
 
     /**
      * {@inheritdoc}
+     *
+     * Must run before NoUnneededControlParenthesesFixer.
      */
-    public function isCandidate(Tokens $tokens)
+    public function getPriority(): int
     {
-        return $tokens->isTokenKindFound(T_STRING);
+        return 31;
     }
 
-    /**
-     * {@inheritdoc}
-     */
-    protected function applyFix(\SplFileInfo $file, Tokens $tokens)
+    protected function applyFix(\SplFileInfo $file, Tokens $tokens): void
     {
-        // replacement patterns
-        static $replacement = [
-            'intval' => [T_INT_CAST, '(int)'],
-            'floatval' => [T_DOUBLE_CAST, '(float)'],
-            'doubleval' => [T_DOUBLE_CAST, '(float)'],
-            'strval' => [T_STRING_CAST, '(string)'],
-            'boolval' => [T_BOOL_CAST, '(bool)'],
-        ];
-
         $argumentsAnalyzer = new ArgumentsAnalyzer();
 
-        foreach ($replacement as $functionIdentity => $newToken) {
+        foreach ([
+            'intval' => [\T_INT_CAST, '(int)'],
+            'floatval' => [\T_DOUBLE_CAST, '(float)'],
+            'doubleval' => [\T_DOUBLE_CAST, '(float)'],
+            'strval' => [\T_STRING_CAST, '(string)'],
+            'boolval' => [\T_BOOL_CAST, '(bool)'],
+        ] as $functionIdentity => $newToken) {
             $currIndex = 0;
-            while (null !== $currIndex) {
+
+            do {
                 // try getting function reference and translate boundaries for humans
                 $boundaries = $this->find($functionIdentity, $tokens, $currIndex, $tokens->count() - 1);
+
                 if (null === $boundaries) {
                     // next function search, as current one not found
                     continue 2;
                 }
 
-                list($functionName, $openParenthesis, $closeParenthesis) = $boundaries;
+                [$functionName, $openParenthesis, $closeParenthesis] = $boundaries;
 
                 // analysing cursor shift
                 $currIndex = $openParenthesis;
@@ -93,30 +95,33 @@ final class ModernizeTypesCastingFixer extends AbstractFunctionReferenceFixer
 
                 $paramContentEnd = $closeParenthesis;
                 $commaCandidate = $tokens->getPrevMeaningfulToken($paramContentEnd);
+
                 if ($tokens[$commaCandidate]->equals(',')) {
                     $tokens->removeTrailingWhitespace($commaCandidate);
                     $tokens->clearAt($commaCandidate);
                     $paramContentEnd = $commaCandidate;
                 }
 
-                // check if something complex passed as an argument and preserve parenthesises then
+                // check if something complex passed as an argument and preserve parentheses then
                 $countParamTokens = 0;
+
                 for ($paramContentIndex = $openParenthesis + 1; $paramContentIndex < $paramContentEnd; ++$paramContentIndex) {
-                    //not a space, means some sensible token
-                    if (!$tokens[$paramContentIndex]->isGivenKind(T_WHITESPACE)) {
+                    // not a space, means some sensible token
+                    if (!$tokens[$paramContentIndex]->isGivenKind(\T_WHITESPACE)) {
                         ++$countParamTokens;
                     }
                 }
 
-                $preserveParenthesises = $countParamTokens > 1;
+                $preserveParentheses = $countParamTokens > 1;
 
                 $afterCloseParenthesisIndex = $tokens->getNextMeaningfulToken($closeParenthesis);
                 $afterCloseParenthesisToken = $tokens[$afterCloseParenthesisIndex];
-                $wrapInParenthesises = $afterCloseParenthesisToken->equalsAny(['[', '{']) || $afterCloseParenthesisToken->isGivenKind(T_POW);
+                $wrapInParentheses = $afterCloseParenthesisToken->equalsAny(['[', '{']) || $afterCloseParenthesisToken->isGivenKind(\T_POW);
 
                 // analyse namespace specification (root one or none) and decide what to do
                 $prevTokenIndex = $tokens->getPrevMeaningfulToken($functionName);
-                if ($tokens[$prevTokenIndex]->isGivenKind(T_NS_SEPARATOR)) {
+
+                if ($tokens[$prevTokenIndex]->isGivenKind(\T_NS_SEPARATOR)) {
                     // get rid of root namespace when it used
                     $tokens->removeTrailingWhitespace($prevTokenIndex);
                     $tokens->clearAt($prevTokenIndex);
@@ -125,13 +130,14 @@ final class ModernizeTypesCastingFixer extends AbstractFunctionReferenceFixer
                 // perform transformation
                 $replacementSequence = [
                     new Token($newToken),
-                    new Token([T_WHITESPACE, ' ']),
+                    new Token([\T_WHITESPACE, ' ']),
                 ];
-                if ($wrapInParenthesises) {
+
+                if ($wrapInParentheses) {
                     array_unshift($replacementSequence, new Token('('));
                 }
 
-                if (!$preserveParenthesises) {
+                if (!$preserveParentheses) {
                     // closing parenthesis removed with leading spaces
                     $tokens->removeLeadingWhitespace($closeParenthesis);
                     $tokens->clearAt($closeParenthesis);
@@ -145,7 +151,7 @@ final class ModernizeTypesCastingFixer extends AbstractFunctionReferenceFixer
                     $tokens->removeTrailingWhitespace($functionName);
                 }
 
-                if ($wrapInParenthesises) {
+                if ($wrapInParentheses) {
                     $tokens->insertAt($closeParenthesis, new Token(')'));
                 }
 
@@ -153,7 +159,7 @@ final class ModernizeTypesCastingFixer extends AbstractFunctionReferenceFixer
 
                 // nested transformations support
                 $currIndex = $functionName;
-            }
+            } while (null !== $currIndex);
         }
     }
 }

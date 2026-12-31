@@ -78,7 +78,7 @@ class LDAPAuthenticateUser extends SugarAuthenticateUser
             $port = DEFAULT_PORT;
         }
         $GLOBALS['log']->debug("ldapauth: Connecting to LDAP server: $server");
-        $ldapconn = ldap_connect($server, $port);
+        $ldapconn = ldap_connect($this->buildLdapUri($server, $port));
         $error = ldap_errno($ldapconn);
         if ($this->loginError($error)) {
             return '';
@@ -370,7 +370,7 @@ class LDAPAuthenticateUser extends SugarAuthenticateUser
         if (!$port) {
             $port = DEFAULT_PORT;
         }
-        $ldapconn = ldap_connect($server, $port);
+        $ldapconn = ldap_connect($this->buildLdapUri($server, $port));
         $error = ldap_errno($ldapconn);
         if ($this->loginError($error)) {
             return false;
@@ -437,5 +437,21 @@ class LDAPAuthenticateUser extends SugarAuthenticateUser
             return $user_name;
         }
         return false;
+    }
+
+    /**
+     * Builds the LDAP URI for ldap_connect() - the (host, port) signature is deprecated since PHP 8.3.
+     * Mirrors the legacy behaviour: a hostname containing "/" (e.g. ldaps://host) is used as-is.
+     *
+     * @param string $server
+     * @param int|string $port
+     * @return string
+     */
+    protected function buildLdapUri($server, $port)
+    {
+        if (strpos((string) $server, '/') !== false) {
+            return $server;
+        }
+        return 'ldap://' . $server . ':' . (int) $port;
     }
 }

@@ -1,0 +1,14 @@
+--- ../src/Message.php
++++ ../src/Message.php
+@@ -185,6 +185,11 @@
+ 
+             return false;
+         }
++        
++        // MintHCM #110041 START
++        $messages = array_values($messages);
++        $messageNum = 0;
++        // MintHCM #110041 END
+ 
+         if ($section) {
+             return $messages[$messageNum]->bodypart[$section];

@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 /*
  * This file is part of PHP CS Fixer.
  *
@@ -12,20 +14,25 @@
 
 namespace PhpCsFixer\RuleSet\Sets;
 
-use PhpCsFixer\RuleSet\AbstractRuleSetDescription;
+use PhpCsFixer\RuleSet\AbstractRuleSetDefinition;
 
 /**
  * @internal
+ *
+ * @no-named-arguments Parameter names are not covered by the backward compatibility promise.
  */
-final class SymfonyRiskySet extends AbstractRuleSetDescription
+final class SymfonyRiskySet extends AbstractRuleSetDefinition
 {
-    public function getRules()
+    public function getRules(): array
     {
-        $rules = [
-            '@PHP56Migration:risky' => true,
+        return [
+            '@PHP5x6Migration:risky' => true,
             '@PSR12:risky' => true,
             'array_push' => true,
             'combine_nested_dirname' => true,
+            'declare_strict_types' => [
+                'strategy' => 'remove',
+            ],
             'dir_constant' => true,
             'ereg_to_preg' => true,
             'error_suppression' => true,
@@ -33,21 +40,16 @@ final class SymfonyRiskySet extends AbstractRuleSetDescription
             'fopen_flags' => [
                 'b_mode' => false,
             ],
-            'function_to_constant' => [
-                'functions' => [
-                    'get_called_class',
-                    'get_class',
-                    'get_class_this',
-                    'php_sapi_name',
-                    'phpversion',
-                    'pi',
-                ],
-            ],
+            'function_to_constant' => true,
+            'get_class_to_class_keyword' => true,
             'implode_call' => true,
             'is_null' => true,
             'logical_operators' => true,
+            'long_to_shorthand_operator' => true,
+            'modern_serialization_methods' => true,
+            'modernize_strpos' => true,
             'modernize_types_casting' => true,
-            'native_constant_invocation' => true,
+            'native_constant_invocation' => ['strict' => false],
             'native_function_invocation' => [
                 'include' => [
                     '@compiler_optimized',
@@ -58,8 +60,8 @@ final class SymfonyRiskySet extends AbstractRuleSetDescription
             'no_alias_functions' => true,
             'no_homoglyph_names' => true,
             'no_php4_constructor' => true,
+            'no_trailing_whitespace_in_string' => false, // override PER-CS
             'no_unneeded_final_method' => true,
-            'no_unreachable_default_argument_value' => false,
             'no_useless_sprintf' => true,
             'non_printable_character' => true,
             'ordered_traits' => true,
@@ -70,22 +72,18 @@ final class SymfonyRiskySet extends AbstractRuleSetDescription
             'psr_autoloading' => true,
             'self_accessor' => true,
             'set_type_to_cast' => true,
+            'static_lambda' => true,
+            'string_length_to_empty' => true,
             'string_line_ending' => true,
             'ternary_to_elvis_operator' => true,
+            'void_return' => [
+                'fix_lambda' => false,
+            ],
         ];
-
-        $rules['non_printable_character'] = \PHP_VERSION_ID < 70000
-            ? true
-            : ['use_escape_sequences_in_strings' => true]
-        ;
-
-        ksort($rules);
-
-        return $rules;
     }
 
-    public function getDescription()
+    public function getDescription(): string
     {
-        return 'Rules that follow the official `Symfony Coding Standards <https://symfony.com/doc/current/contributing/code/standards.html>`_.';
+        return 'Rules that follow the official `Symfony Coding Standards <https://symfony.com/doc/current/contributing/code/standards.html>`_. Extends ``@PER-CS:risky``.';
     }
 }

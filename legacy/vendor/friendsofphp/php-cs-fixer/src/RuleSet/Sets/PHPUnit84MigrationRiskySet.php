@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 /*
  * This file is part of PHP CS Fixer.
  *
@@ -12,27 +14,11 @@
 
 namespace PhpCsFixer\RuleSet\Sets;
 
-use PhpCsFixer\Fixer\PhpUnit\PhpUnitTargetVersion;
-use PhpCsFixer\RuleSet\AbstractRuleSetDescription;
+use PhpCsFixer\RuleSet\AbstractMajorMinorDeprecationSetDefinition;
 
 /**
  * @internal
+ *
+ * @no-named-arguments Parameter names are not covered by the backward compatibility promise.
  */
-final class PHPUnit84MigrationRiskySet extends AbstractRuleSetDescription
-{
-    public function getRules()
-    {
-        return [
-            '@PHPUnit60Migration:risky' => true,
-            '@PHPUnit75Migration:risky' => true,
-            'php_unit_expectation' => [
-                'target' => PhpUnitTargetVersion::VERSION_8_4,
-            ],
-        ];
-    }
-
-    public function getDescription()
-    {
-        return 'Rules to improve tests code for PHPUnit 8.4 compatibility.';
-    }
-}
+final class PHPUnit84MigrationRiskySet extends AbstractMajorMinorDeprecationSetDefinition {}

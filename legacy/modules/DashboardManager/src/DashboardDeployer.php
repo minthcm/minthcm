@@ -52,7 +52,7 @@ class DashboardDeployer
     protected $_related_history_record;
     protected $_user_count;
 
-    public function __construct(DashboardManager $dashboard = null)
+    public function __construct(?DashboardManager $dashboard = null)
     {
         if (isset($dashboard)) {
             $this->setBean($dashboard);

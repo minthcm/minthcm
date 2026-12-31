@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 /*
  * This file is part of PHP CS Fixer.
  *
@@ -15,6 +17,7 @@ namespace PhpCsFixer\Fixer\Strict;
 use PhpCsFixer\AbstractFixer;
 use PhpCsFixer\FixerDefinition\CodeSample;
 use PhpCsFixer\FixerDefinition\FixerDefinition;
+use PhpCsFixer\FixerDefinition\FixerDefinitionInterface;
 use PhpCsFixer\Tokenizer\Analyzer\FunctionsAnalyzer;
 use PhpCsFixer\Tokenizer\CT;
 use PhpCsFixer\Tokenizer\Token;
@@ -22,34 +25,27 @@ use PhpCsFixer\Tokenizer\Tokens;
 
 /**
  * @author Dariusz Rumiński <dariusz.ruminski@gmail.com>
+ *
+ * @no-named-arguments Parameter names are not covered by the backward compatibility promise.
  */
 final class StrictParamFixer extends AbstractFixer
 {
-    /**
-     * {@inheritdoc}
-     */
-    public function getDefinition()
+    public function getDefinition(): FixerDefinitionInterface
     {
         return new FixerDefinition(
             'Functions should be used with `$strict` param set to `true`.',
             [new CodeSample("<?php\n\$a = array_keys(\$b);\n\$a = array_search(\$b, \$c);\n\$a = base64_decode(\$b);\n\$a = in_array(\$b, \$c);\n\$a = mb_detect_encoding(\$b, \$c);\n")],
             'The functions "array_keys", "array_search", "base64_decode", "in_array" and "mb_detect_encoding" should be used with $strict param.',
-            'Risky when the fixed function is overridden or if the code relies on non-strict usage.'
+            'Risky when the fixed function is overridden or if the code relies on non-strict usage.',
         );
     }
 
-    /**
-     * {@inheritdoc}
-     */
-    public function isCandidate(Tokens $tokens)
+    public function isCandidate(Tokens $tokens): bool
     {
-        return $tokens->isTokenKindFound(T_STRING);
+        return $tokens->isTokenKindFound(\T_STRING);
     }
 
-    /**
-     * {@inheritdoc}
-     */
-    public function isRisky()
+    public function isRisky(): bool
     {
         return true;
     }
@@ -57,31 +53,28 @@ final class StrictParamFixer extends AbstractFixer
     /**
      * {@inheritdoc}
      *
-     * Must run before NativeFunctionInvocationFixer.
+     * Must run before MethodArgumentSpaceFixer, NativeFunctionInvocationFixer.
      */
-    public function getPriority()
+    public function getPriority(): int
     {
-        return 11;
+        return 31;
     }
 
-    /**
-     * {@inheritdoc}
-     */
-    protected function applyFix(\SplFileInfo $file, Tokens $tokens)
+    protected function applyFix(\SplFileInfo $file, Tokens $tokens): void
     {
         $functionsAnalyzer = new FunctionsAnalyzer();
 
         static $map = null;
 
         if (null === $map) {
-            $trueToken = new Token([T_STRING, 'true']);
+            $trueToken = new Token([\T_STRING, 'true']);
 
             $map = [
                 'array_keys' => [null, null, $trueToken],
                 'array_search' => [null, null, $trueToken],
                 'base64_decode' => [null, $trueToken],
                 'in_array' => [null, null, $trueToken],
-                'mb_detect_encoding' => [null, [new Token([T_STRING, 'mb_detect_order']), new Token('('), new Token(')')], $trueToken],
+                'mb_detect_encoding' => [null, [new Token([\T_STRING, 'mb_detect_order']), new Token('('), new Token(')')], $trueToken],
             ];
         }
 
@@ -100,7 +93,10 @@ final class StrictParamFixer extends AbstractFixer
         }
     }
 
-    private function fixFunction(Tokens $tokens, $functionIndex, array $functionParams)
+    /**
+     * @param list<?Token> $functionParams
+     */
+    private function fixFunction(Tokens $tokens, int $functionIndex, array $functionParams): void
     {
         $startBraceIndex = $tokens->getNextTokenOfKind($functionIndex, ['(']);
         $endBraceIndex = $tokens->findBlockEnd(Tokens::BLOCK_TYPE_PARENTHESIS_BRACE, $startBraceIndex);
@@ -144,12 +140,12 @@ final class StrictParamFixer extends AbstractFixer
 
         for ($i = $paramsQuantity; $i < $functionParamsQuantity; ++$i) {
             // function call do not have all params that are required to set useStrict flag, exit from method!
-            if (!$functionParams[$i]) {
+            if (null === $functionParams[$i]) {
                 return;
             }
 
             $tokensToInsert[] = new Token(',');
-            $tokensToInsert[] = new Token([T_WHITESPACE, ' ']);
+            $tokensToInsert[] = new Token([\T_WHITESPACE, ' ']);
 
             if (!\is_array($functionParams[$i])) {
                 $tokensToInsert[] = clone $functionParams[$i];

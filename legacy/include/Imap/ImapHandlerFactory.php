@@ -202,7 +202,7 @@ class ImapHandlerFactory
      * @throws ImapHandlerException
      */
     // MintHCM #110041 START
-    public function getImapHandler(string $testSettings = null, string $handlerType = 'native', $useOauth2 = false)
+    public function getImapHandler(?string $testSettings = null, string $handlerType = 'native', $useOauth2 = false)
     // MintHCM #110041 END
     {
         if (null === $this->interfaceObject) {

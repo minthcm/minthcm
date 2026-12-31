@@ -156,4 +156,5 @@ trait IndexingLockFileTrait
             $this->logger->error($exception);
         }
     }
+
 }

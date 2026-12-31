@@ -475,7 +475,7 @@ class MysqlManager extends DBManager {
    /**
     * @see DBManager::connect()
     */
-   public function connect(array $configOptions = null, $dieOnError = false) {
+   public function connect(?array $configOptions = null, $dieOnError = false) {
       global $sugar_config;
 
       if ( is_null($configOptions) ) {

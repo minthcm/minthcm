@@ -53,6 +53,7 @@ require_once 'include/export_utils.php';
 global $sugar_config;
 global $current_user;
 global $app_list_strings;
+global $db;
 global $beanList;
 global $log;
 
@@ -92,12 +93,12 @@ $bean = $beanList[$_REQUEST['module']];
 //check to see if this is a request for a sample or for a regular export
 if (!empty($_REQUEST['sample'])) {
     //call special method that will create dummy data for bean as well as insert standard help message.
-    $content = exportSample(clean_string($_REQUEST['module']));
+    $content = exportSample($the_module);
 } else {
     if (!empty($_REQUEST['uid']) || !empty($_SESSION['uids'])) {
         $records = !empty($_SESSION['uids']) ? $_SESSION['uids'] : $_REQUEST['uid'];
         unset($_SESSION['uids']);
-        $content = export(clean_string($_REQUEST['module']), $records, isset($_REQUEST['members']) ? $_REQUEST['members'] : false);
+        $content = export($the_module, $records, isset($_REQUEST['members']) ? $_REQUEST['members'] : false);
     } else {
         sugar_die('No records selected for export.');
     }

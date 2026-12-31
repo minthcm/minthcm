@@ -70,4 +70,6 @@ $mod_strings = array(
     
     'LBL_ACCESS_TOKEN' => 'Access token',
     'LBL_REFRESH_TOKEN' => 'Refresh token',
+    'LBL_DELETE_CONFIRMATION' => 'Are you sure you want to delete this record? The client will not be granted an authorization code any more.',
+    'LBL_REVOKE_AND_DELETE_BUTTON_LABEL' => 'Revoke and Delete',
 );

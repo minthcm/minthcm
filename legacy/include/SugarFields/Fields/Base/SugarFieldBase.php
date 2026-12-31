@@ -348,7 +348,7 @@ class SugarFieldBase {
             }
 
             return $funcName(
-                    $parentFieldArray, $vardef['name'], $parentFieldArray[strtoupper($vardef['name'])], $displayType
+                    $parentFieldArray, $vardef['name'], is_array($parentFieldArray) ? ($parentFieldArray[strtoupper($vardef['name'] ?? '')] ?? null) : null, $displayType
             );
          } else {
             $displayTypeFunc = 'get' . $displayType . 'Smarty';

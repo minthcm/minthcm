@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 /*
  * This file is part of PHP CS Fixer.
  *
@@ -21,54 +23,40 @@ use PhpCsFixer\Tokenizer\Tokens;
  * Transforms attribute related Tokens.
  *
  * @internal
+ *
+ * @no-named-arguments Parameter names are not covered by the backward compatibility promise.
  */
 final class AttributeTransformer extends AbstractTransformer
 {
-    /**
-     * {@inheritdoc}
-     */
-    public function getPriority()
+    public function getPriority(): int
     {
         // must run before all other transformers that might touch attributes
         return 200;
     }
 
-    /**
-     * {@inheritdoc}
-     */
-    public function getRequiredPhpVersionId()
+    public function getRequiredPhpVersionId(): int
     {
-        return 80000;
+        return 8_00_00;
     }
 
-    /**
-     * {@inheritdoc}
-     */
-    public function process(Tokens $tokens, Token $token, $index)
+    public function process(Tokens $tokens, Token $token, int $index): void
     {
-        if (!$tokens[$index]->isGivenKind(T_ATTRIBUTE)) {
+        if (!$tokens[$index]->isGivenKind(\T_ATTRIBUTE)) {
             return;
         }
-
-        $level = 1;
 
         do {
             ++$index;
 
-            if ($tokens[$index]->equals('[')) {
-                ++$level;
-            } elseif ($tokens[$index]->equals(']')) {
-                --$level;
+            if ($tokens[$index]->equals('(')) {
+                $index = $tokens->findBlockEnd(Tokens::BLOCK_TYPE_PARENTHESIS_BRACE, $index) + 1;
             }
-        } while (0 < $level);
+        } while (!$tokens[$index]->equals(']'));
 
         $tokens[$index] = new Token([CT::T_ATTRIBUTE_CLOSE, ']']);
     }
 
-    /**
-     * {@inheritdoc}
-     */
-    public function getCustomTokens()
+    public function getCustomTokens(): array
     {
         return [
             CT::T_ATTRIBUTE_CLOSE,

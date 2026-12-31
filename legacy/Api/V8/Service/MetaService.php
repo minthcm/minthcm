@@ -191,7 +191,7 @@ class MetaService
      * @param array $def
      * @return array
      */
-    private function pruneVardef($def, \SugarBean $bean = null) // MintHCM
+    private function pruneVardef($def, ?\SugarBean $bean = null) // MintHCM
     {
         $pruned = [];
         foreach ($def as $var => $val) {

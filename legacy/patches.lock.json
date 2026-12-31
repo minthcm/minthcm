@@ -1,6 +1,38 @@
 {
-    "_hash": "f8ec61525f4a586011c8acc099a482299a4e1ef1807e60e341789febe8973d00",
+    "_hash": "1cb83a1f6631acaecb2cd7d813e4a2f7624b1646e74aa1581b50a97a5f7e5060",
     "patches": {
+        "javanile/php-imap2": [
+            {
+                "package": "javanile/php-imap2",
+                "description": "0",
+                "url": "patches/javanile-php-imap2-bootstrap-php.patch",
+                "sha256": "4a3eeba5f6b5ab6c18e61687af81be89bdcc1650d5d4c207c0e961bfb4b37bc1",
+                "depth": 1,
+                "extra": {
+                    "provenance": "root"
+                }
+            },
+            {
+                "package": "javanile/php-imap2",
+                "description": "1",
+                "url": "patches/javanile-php-imap2-src-message-php.patch",
+                "sha256": "0b04eb96775e894ac72dd8f3f26b8957ba1add4a7dddd82a321b39f529b43df3",
+                "depth": 1,
+                "extra": {
+                    "provenance": "root"
+                }
+            },
+            {
+                "package": "javanile/php-imap2",
+                "description": "2",
+                "url": "patches/javanile-php-imap2-src-polyfill-php.patch",
+                "sha256": "cecba61886e6206ab4328f40831da9a31538504561096c06da2ea4ca38ca201f",
+                "depth": 1,
+                "extra": {
+                    "provenance": "root"
+                }
+            }
+        ],
         "league/oauth2-server": [
             {
                 "package": "league/oauth2-server",

@@ -199,7 +199,7 @@ class CalendarController extends SugarController
         if ("Tasks" == $this->currentBean->module_dir) {
             $dateField = "date_due";
         }
-        if (true == $_REQUEST['allDay']) {
+        if (isset($_REQUEST['allDay']) && $_REQUEST['allDay'] == true) {
             $endDateField = "date_end";
             list($tmp, $time) = explode(" ", $this->currentBean->$endDateField);
             list($date, $tmp) = explode(" ", $_REQUEST['enddatetime']);
@@ -320,8 +320,7 @@ class CalendarController extends SugarController
 
         require_once "data/BeanFactory.php";
         $this->currentBean = BeanFactory::getBean($module, $record);
-
-        if (!empty($actionToCheck)) {
+        if (!empty($actionToCheck) && !empty($this->currentBean)) {
             if (!$this->currentBean->ACLAccess($actionToCheck)) {
                 $this->view = 'json';
                 $jsonData = array(

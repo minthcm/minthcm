@@ -99,4 +99,5 @@ class SuiteTCPDF extends TCPDF
         return parent::Image($file, $x, $y, $w, $h, $type, $link, $align, $resize, $dpi, $palign, $ismask, $imgmask, $border, $fitbox, $hidden, $fitonpage, $alt, $altimgs);
     }
 
+
 }

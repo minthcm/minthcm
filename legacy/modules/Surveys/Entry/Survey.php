@@ -138,7 +138,8 @@ EOF;
         <link href="themes/SuiteP/css/Mint/style.css" rel="stylesheet">
         <!-- MintHCM #102681 END -->
         <link href="modules/Surveys/javascript/rating/rating.min.css" rel="stylesheet">
-        <link href="modules/Surveys/javascript/datetimepicker/jquery-ui-timepicker-addon.css" rel="stylesheet">
+        <link href="modules/Surveys/javascript/datetimepicker/jquery.dateandtime.css" rel="stylesheet">
+        <link href="modules/Surveys/javascript/survey.css" rel="stylesheet">
         <link href="include/javascript/jquery/themes/base/jquery.ui.all.css" rel="stylesheet">
     </head>
     <!-- MintHCM #102681 START -->
@@ -168,32 +169,16 @@ EOF;
     <!-- MintHCM #102681 END -->
     <script src="include/javascript/jquery/jquery-min.js"></script>
     <script src="include/javascript/jquery/jquery-ui-min.js"></script>
-    <script src="modules/Surveys/javascript/datetimepicker/jquery-ui-timepicker-addon.js"></script>
+    <script src="modules/Surveys/javascript/datetimepicker/jquery.dateandtime.js"></script>
     <script src="modules/Surveys/javascript/rating/rating.min.js"></script>
     <script>
 
       $(function () {
-        $(".datefield").datepicker({
-          dateFormat: "yy-mm-dd"
+        $(".datetimefield").dateAndTime();
+        
+        new StarRating('.starRating', {
+          tooltip : false,
         });
-        $('.ui-datepicker-trigger').click(function (ev) {
-          var target = $(ev.target);
-
-          var datepicker = target.closest('.input-group').find('.datefield');
-          console.log(datepicker);
-          datepicker.datepicker('show');
-        });
-        $(".datetimefield").datetimepicker({
-          dateFormat: "yy-mm-dd"
-        });
-        $('.ui-datetimepicker-trigger').click(function (ev) {
-          var target = $(ev.target);
-
-          var datetimepicker = target.closest('.input-group').find('.datetimefield');
-          console.log(datetimepicker);
-          datetimepicker.datetimepicker('show');
-        });
-        $('.starRating').rating();
       });
     </script>
     </body>
@@ -253,7 +238,7 @@ function displayQuestion($survey, $question)
         <!-- MintHCM #102681 END -->
         </div>
         <div class="panel-body">
-            <div class="form-group">
+            <div class="form-group" type="<?= strtolower($question->type) ?>">
                 <?php
 $options = array();
     foreach ($question->get_linked_beans(
@@ -316,16 +301,15 @@ $options = array();
             break;
  
         case "Dropdown":
-        case "Multiselect":
-            $multi = $question->type == 'Multiselect' ? ' multiple="true" ' : '';
-            $name =
-            $question->type == 'Multiselect' ? "question[" . $question->id . "][]" :
-            "question[" . $question->id . "]";
-            echo "<select class=\"form-control\" id='question" . $question->id . "' name='$name' $multi>";
+            echo "<select class=\"form-control\" id='question".$question->id."' name='question[".$question->id."]'>";
+            echo "<option value=''></option>";
             foreach ($options as $option) {
-                echo "<option value='" . $option['id'] . "'>" . $option['name'] . "</option>";
+                echo "<option value='".$option['id']."'>".$option['name']."</option>";
             }
             echo "</select>";
+            break;
+        case "Multiselect":
+            displayMultiselectField($question, $options);
             break;
         case "Matrix":
             displayMatrixField($survey, $question, $options);
@@ -367,40 +351,61 @@ function displayTextField($question)
     //MintHCM #102681 END
 }
 
+
+function displayMultiselectField($question, $options)
+{
+    echo "<div id='question".$question->id."' name='question[".$question->id."]' multiple=\"true\">";
+    foreach ($options as $optionId => $checkbox) {
+        $id = "question".$question->id.'_'.$optionId;
+        echo "<div class='multi-checkbox'>";
+        echo "<input 
+                id ='$id'
+                name =\"question[{$question->id}][]}\"
+                type =\"checkbox\"
+                value = \"{$checkbox['id']}\"
+             />";
+        echo "<label class='btn' for='$id' id='$id'>".$checkbox['name']."</label>";
+        echo "</div>";
+    }
+    echo "</div>";
+}
+
 function displayScaleField($question)
 {
-    echo "<table class='table'><tr>";
+    echo "<table class='scale' id='question".$question->id."' name='question[".$question->id."]'>";
     $scaleMax = 10;
+    
+    echo "<tr class='multiple'>";
+    echo "<td class=''>";
+    echo "<div class='ScaleGridContainer'>";
     for ($x = 1; $x <= $scaleMax; $x++) {
-        echo "<th>" . $x . "</th>";
+        
+        $name = "question[".$question->id."]";
+        $id = 'question'.$question->id.'_'.$x;
+
+        echo "<div class='pad'>";
+        echo "<div class='radio_button'>";
+        echo "<input id='$id' name='".$name."' value='".$x."' type='radio'/>";
+        echo "<label class='btn' for='$id' id='$id'>".$x."</label>";
+        echo "</div>";
+        echo "</div>";
     }
-    echo "</tr><tr>";
-    for ($x = 1; $x <= $scaleMax; $x++) {
-        echo "<td><input id='question" .
-        $question->id .
-        "' name='question[" .
-        $question->id .
-            "]' value='" .
-            $x .
-            "' type='radio'/></td>";
-    }
-    echo "</tr></table>";
+    echo "</div>";
+    echo "</td>";
+    echo "</tr>";
+    
+    echo "</table>";
 }
 
 function displayRatingField($question)
 {
     $ratingMax = 5;
-    echo "<div class='starRating'>";
+    echo "<select class='starRating' id='question" . $question->id . "' name='question[" . $question->id . "]'>";
+    echo "<option value=''>Select a rating</option>";
     for ($x = 1; $x <= $ratingMax; $x++) {
-        echo "<input class='rating' id='question" .
-        $question->id .
-        "' name='question[" .
-        $question->id .
-            "]' value='" .
-            $x .
-            "' type='radio'/>";
+        echo "<option value='" . $x . "'>" . $x . "</option>";
     }
-    echo "</div>";
+    echo "</select>";
 }
 
 function displayMatrixField($survey, $question, $options)
@@ -439,24 +444,12 @@ value='" .
 
 function displayDateTimeField($question)
 {
-    echo "<div class=\"input-group\">";
-    echo "<input class=\"form-control datetimefield\" id='question" .
-    $question->id .
-    "' name='question[" .
-    $question->id .
-        "]' type='text'/>";
-    echo "<div class=\"input-group-addon ui-datetimepicker-trigger\"><span class=\"suitepicon suitepicon-module-calendar\"></span></div></div>";
+    echo "<input class=\"form-control datetimefield\" id='question" . $question->id . "' name='question[" . $question->id . "]' type='text' />";
 }
 
 function displayDateField($question)
 {
-    echo "<div class=\"input-group\">";
-    echo "<input class=\"form-control datefield\" id='question" .
-    $question->id .
-    "' name='question[" .
-    $question->id .
-        "]' type='text'/>";
-    echo "<div class=\"input-group-addon ui-datepicker-trigger\"><span class=\"suitepicon suitepicon-module-calendar\"></span></div></div>";
+    echo "<input class=\"form-control datefield \" id='question" . $question->id . "' name='question[" . $question->id . "]' type='date' />";
 }
 
 function displayClosedPage($survey)

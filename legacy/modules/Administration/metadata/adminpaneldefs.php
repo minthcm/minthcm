@@ -390,13 +390,6 @@ $admin_group_header[] = ['LBL_STUDIO_TITLE', '', false, $admin_option_defs, 'LBL
 //Google Settings
 $admin_option_defs = [];
 
-$admin_option_defs['Administration']['google_calendar_settings'] = [
-    'Google Calendar Settings',
-    'LBL_GOOGLE_CALENDAR_SETTINGS_TITLE',
-    'LBL_GOOGLE_CALENDAR_SETTINGS_DESC',
-    './index.php?module=Administration&action=GoogleCalendarSettings',
-    'system-settings'
-];
 $admin_option_defs['jjwg_Maps']['config'] = [
     'Administration',
     'LBL_JJWG_MAPS_ADMIN_CONFIG_TITLE',

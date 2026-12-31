@@ -783,13 +783,6 @@ $mod_strings = array(
    'LBL_JJWG_MAPS_ADMIN_GEOCODING_TEST_DESC' => 'Run a single geocoding test with detailed display results.',
    'LBL_JJWG_MAPS_ADMIN_ADDRESS_CACHE_TITLE' => 'Address Cache',
    'LBL_JJWG_MAPS_ADMIN_ADDRESS_CACHE_DESC' => 'Provides access to Address Cache information. This is only cache.',
-   // Google Calendar
-   'LBL_GOOGLE_AUTH_TITLE' => 'Google Sync Settings',
-   'LBL_GOOGLE_CALENDAR_SETTINGS_TITLE' => 'Google Calendar Settings',
-   'LBL_GOOGLE_CALENDAR_SETTINGS_DESC' => 'Configuration settings to adjust your Google Calendar',
-   'LBL_GOOGLE_CALENDAR_SETTINGS_JSON' => 'Upload Google API Credentials File',
-   'LBL_GOOGLE_CALENDAR_SETTINGS_JSON_HELP' => 'Upload the JSON Credentials file you downloaded from Google Developers Console.',
-   'LBL_GOOGLE_CALENDAR_GET_API_KEY' => 'Get API Credentials',
    'LBL_DISPLAY_SIDEBAR' => 'Display Sidebar',
    'LBL_MODULE_ADMIN' => 'Module Settings',
    'LBL_MODULE_ADMIN_HEADER_DESC' => 'Configure Module specifics and settings',

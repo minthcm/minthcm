@@ -54,7 +54,6 @@ if (!defined('sugarEntry') || !sugarEntry) {
      // User attribute overrides
      public $status			= 'Group';
      public $password		= ''; // to disallow logins
-     public $default_team;
      public $importable = false;
  
  

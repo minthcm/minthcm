@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 /*
  * This file is part of PHP CS Fixer.
  *
@@ -13,60 +15,42 @@
 namespace PhpCsFixer\Tokenizer\Analyzer\Analysis;
 
 /**
- * @author Kuba Werłos <werlos@gmail.com>
+ * @readonly
  *
  * @internal
+ *
+ * @no-named-arguments Parameter names are not covered by the backward compatibility promise.
  */
-final class SwitchAnalysis
+final class SwitchAnalysis extends AbstractControlCaseStructuresAnalysis
 {
     /**
-     * @var int
+     * @var list<CaseAnalysis>
      */
-    private $casesStart;
+    private array $cases;
+
+    private ?DefaultAnalysis $defaultAnalysis;
 
     /**
-     * @var int
+     * @param list<CaseAnalysis> $cases
      */
-    private $casesEnd;
-
-    /**
-     * @var CaseAnalysis[]
-     */
-    private $cases = [];
-
-    /**
-     * @param int            $casesStart
-     * @param int            $casesEnd
-     * @param CaseAnalysis[] $cases
-     */
-    public function __construct($casesStart, $casesEnd, array $cases)
+    public function __construct(int $index, int $open, int $close, array $cases, ?DefaultAnalysis $defaultAnalysis)
     {
-        $this->casesStart = $casesStart;
-        $this->casesEnd = $casesEnd;
+        parent::__construct($index, $open, $close);
+
         $this->cases = $cases;
+        $this->defaultAnalysis = $defaultAnalysis;
     }
 
     /**
-     * @return int
+     * @return list<CaseAnalysis>
      */
-    public function getCasesStart()
-    {
-        return $this->casesStart;
-    }
-
-    /**
-     * @return int
-     */
-    public function getCasesEnd()
-    {
-        return $this->casesEnd;
-    }
-
-    /**
-     * @return CaseAnalysis[]
-     */
-    public function getCases()
+    public function getCases(): array
     {
         return $this->cases;
+    }
+
+    public function getDefaultAnalysis(): ?DefaultAnalysis
+    {
+        return $this->defaultAnalysis;
     }
 }

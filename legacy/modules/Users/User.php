@@ -54,6 +54,7 @@ require_once __DIR__ . '/../Emails/EmailUI.php';
 require_once 'include/Notifications/NotificationManager.php';
 
 // User is used to store customer information.
+#[\AllowDynamicProperties]
 class User extends Person implements EmailInterface
 {
 
@@ -118,6 +119,8 @@ class User extends Person implements EmailInterface
     );
     public $emailAddress;
     public $new_schema = true;
+
+    public $default_team;
 
     /**
      * @var bool
@@ -542,6 +545,25 @@ class User extends Person implements EmailInterface
         }
 
         return $user->_userPreferenceFocus->getPreference($name, $category);
+    }
+
+    /**
+     * Tells whether the user has already completed the first login setup (the 'ut' preference).
+     *
+     * The wizard saves 'ut' to the database from a different session than the one the browser uses
+     * for legacy requests, so an empty value is rechecked against the database before it is trusted.
+     *
+     * @return bool
+     */
+    public function hasCompletedLoginSetup()
+    {
+        if (!empty($this->getPreference('ut'))) {
+            return true;
+        }
+
+        $this->_userPreferenceFocus->reloadPreferences('global');
+
+        return !empty($this->getPreference('ut'));
     }
 
     /**
@@ -1102,6 +1124,9 @@ EOQ;
         $result = $db->limitQuery($query, 0, 1, false);
         if (!empty($result)) {
             $row = $db->fetchByAssoc($result);
+            if ($row === false) {
+                return false;
+            }
             if (!$checkPasswordMD5) {
                 return $row;
             }
@@ -2241,7 +2266,7 @@ EOQ;
     {
         $editorType = $this->getPreference('editor_type');
         if (!$editorType) {
-            $editorType = 'mozaik';
+            $editorType = 'tinymce';
             $this->setPreference('editor_type', $editorType);
         }
 
@@ -2449,27 +2474,6 @@ EOQ;
     protected function deleteOAuthTokens(): void
     {
         $bean = BeanFactory::newBean('OAuth2Tokens');
-        $userId = $bean->db->quote($this->id);
-        $tableName = $bean->db->quote($bean->getTableName());
-
-        $query = "SELECT id FROM $tableName where assigned_user_id = '$userId' AND deleted = 0";
-        $result = $this->db->query($query);
-
-        $row = $this->db->fetchByAssoc($result);
-        while (!empty($row)) {
-            $bean = $bean->retrieve($row['id']);
-            if (empty($bean)) {
-                continue;
-            }
-
-            $bean->mark_deleted($bean->id);
-            $row = $this->db->fetchByAssoc($result);
-        }
-    }
-
-    public function deleteOAuthCodes(): void
-    {
-        $bean = BeanFactory::newBean('OAuth2AuthCodes');
         $userId = $bean->db->quote($this->id);
         $tableName = $bean->db->quote($bean->getTableName());
 
