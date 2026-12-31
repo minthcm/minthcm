@@ -17,6 +17,8 @@ api/configs/mint/config_override.php
 api/lib/Search/ElasticSearch/defaultParams.json
 /index.html
 install.log
+.*.sw[po]
+*.un~
 legacy/.htaccess
 legacy/config.php
 legacy/config_override.php
