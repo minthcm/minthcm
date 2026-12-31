@@ -2155,13 +2155,12 @@ if (!function_exists('validate_manifest')) {
         logThis('validating manifest.php file');
         // takes a manifest.php manifest array and validates contents
         global $subdirs;
-        global $sugar_version;
         global $sugar_config;
         global $sugar_flavor;
         global $mod_strings;
-        global $suitecrm_version;
+        global $minthcm_version;
 
-        include('suitecrm_version.php');
+        include('minthcm_version.php');
 
         if (!isset($manifest['type'])) {
             return $mod_strings['ERROR_MANIFEST_TYPE'];
@@ -2200,63 +2199,35 @@ if (!function_exists('validate_manifest')) {
         }
 
 
-        if (!isset($manifest['acceptable_suitecrm_versions'])) {
-            // If sugarcrm version set 'acceptable_sugar_versions', and acceptable_suitecrm_versions not set check on sugar version.
-            if (isset($manifest['acceptable_sugar_versions'])) {
-                $version_ok = false;
-                $matches_empty = true;
-                if (isset($manifest['acceptable_sugar_versions']['exact_matches'])) {
-                    $matches_empty = false;
-                    foreach ($manifest['acceptable_sugar_versions']['exact_matches'] as $match) {
-                        if ($match == $sugar_version) {
-                            $version_ok = true;
-                        }
-                    }
-                }
-                if (!$version_ok && isset($manifest['acceptable_sugar_versions']['regex_matches'])) {
-                    $matches_empty = false;
-                    foreach ($manifest['acceptable_sugar_versions']['regex_matches'] as $match) {
-                        if (preg_match("/$match/", (string) $sugar_version)) {
-                            $version_ok = true;
-                        }
-                    }
-                }
-
-                if (!$matches_empty && !$version_ok) {
-                    return $mod_strings['ERROR_VERSION_INCOMPATIBLE'] . "<br />" .
-                    $mod_strings['ERR_UW_VERSION'] . $sugar_version;
-                }
-            } else {
-                // if neither set reject
-                return $mod_strings['ERROR_NO_VERSION_SET'];
-            }
-        } else {
-            // If sugarcrm version set 'acceptable_sugar_versions', and acceptable_suitecrm_versions set check only on suitecrm version
-            // If sugarcrm version not set 'acceptable_sugar_versions', and acceptable_suitecrm_versions set check only on suitecrm version
+        // 'acceptable_minthcm_versions' is the only supported version constraint. A package that
+        // does not declare it - including one declaring the removed 'acceptable_sugar_versions' or
+        // 'acceptable_suitecrm_versions' keys - carries no version requirement and passes.
+        if (isset($manifest['acceptable_minthcm_versions'])) {
             $version_ok = false;
             $matches_empty = true;
-            if (isset($manifest['acceptable_suitecrm_versions']['exact_matches'])) {
+            if (isset($manifest['acceptable_minthcm_versions']['exact_matches'])) {
                 $matches_empty = false;
-                foreach ($manifest['acceptable_suitecrm_versions']['exact_matches'] as $match) {
-                    if ($match == $suitecrm_version) {
+                foreach ($manifest['acceptable_minthcm_versions']['exact_matches'] as $match) {
+                    if ($match == $minthcm_version) {
                         $version_ok = true;
                     }
                 }
             }
-            if (!$version_ok && isset($manifest['acceptable_suitecrm_versions']['regex_matches'])) {
+            if (!$version_ok && isset($manifest['acceptable_minthcm_versions']['regex_matches'])) {
                 $matches_empty = false;
-                foreach ($manifest['acceptable_suitecrm_versions']['regex_matches'] as $match) {
-                    if (preg_match("/$match/", (string) $suitecrm_version)) {
+                foreach ($manifest['acceptable_minthcm_versions']['regex_matches'] as $match) {
+                    if (preg_match("/$match/", (string) $minthcm_version)) {
                         $version_ok = true;
                     }
                 }
             }
 
             if (!$matches_empty && !$version_ok) {
-                return $mod_strings['ERROR_SUITECRM_VERSION_INCOMPATIBLE'] . "<br />" .
-                $mod_strings['ERR_UW_SUITECRM_VERSION'] . $suitecrm_version;
+                return $mod_strings['ERROR_MINTHCM_VERSION_INCOMPATIBLE'] . "<br />" .
+                $mod_strings['ERR_UW_MINTHCM_VERSION'] . $minthcm_version;
             }
         }
+
 
         return '';
     }

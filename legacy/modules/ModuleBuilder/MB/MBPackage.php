@@ -151,7 +151,8 @@ class MBPackage
     }
 
     /**
-     * @param bool $version_specific
+     * @param bool $version_specific Deprecated - has no effect, the generated manifest
+     *                               declares no version constraint. Kept only for backwards compatibility.
      * @param bool $for_export
      *
      * @return string
@@ -164,18 +165,9 @@ class MBPackage
         $time = time();
         $this->description = to_html($this->description);
         $isUninstallable = ($this->is_uninstallable ? true : false);
-        
-        if ($GLOBALS['sugar_flavor'] === 'CE') {
-            $flavors = array('CE');
-        } else {
-            $flavors = array($GLOBALS['sugar_flavor']);
-        }
-        $version = (!empty($version_specific)) ? $GLOBALS['sugar_version'] : '';
 
         // Build an array and use var_export to build this file
         $manifest = array(
-            array('acceptable_sugar_versions' => array($version)),
-            array('acceptable_sugar_flavors' => $flavors),
             'readme' => $this->readme,
             'key' => $this->key,
             'author' => $this->author,
@@ -690,7 +682,7 @@ class MBPackage
 
         $this->copyCustomDropdownValuesForModules($modules, $path);
         if (file_exists($path)) {
-            $manifest = $this->getManifest(true) . $this->customBuildInstall($modules, $path);
+            $manifest = $this->getManifest() . $this->customBuildInstall($modules, $path);
             sugar_file_put_contents($path . '/manifest.php', $manifest);
         }
         if (file_exists('modules/ModuleBuilder/MB/LICENSE.txt')) {
@@ -1050,7 +1042,7 @@ class MBPackage
         if (file_exists($this->getPackageDir())) {
             if (mkdir_recursive($tmppath)) {
                 copy_recursive($this->getPackageDir(), $tmppath . '/' . $this->name);
-                $manifest = $this->getManifest(true, $export) . $this->exportProjectInstall($package, $export);
+                $manifest = $this->getManifest(false, $export) . $this->exportProjectInstall($package, $export);
                 sugar_file_put_contents($tmppath . '/manifest.php', $manifest);
                 if (file_exists('modules/ModuleBuilder/MB/LICENSE.txt')) {
                     copy('modules/ModuleBuilder/MB/LICENSE.txt', $tmppath . '/LICENSE.txt');

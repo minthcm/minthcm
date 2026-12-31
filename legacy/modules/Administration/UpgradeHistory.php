@@ -289,12 +289,35 @@ class UpgradeHistory extends SugarBean
     {
         $not_found = array();
         foreach ($dependencies as $dependent) {
+            // MintHCM #203705 START
+            // The version is the minimum one required. An entry without id_name or version cannot be
+            // checked - skipped, as in SugarCRM (empty() also treats version "0" as missing). Entries
+            // that are not arrays or hold non-scalar values are skipped too and logged.
+            if (!is_array($dependent) || empty($dependent['id_name']) || empty($dependent['version'])
+                || !is_scalar($dependent['id_name']) || !is_scalar($dependent['version'])) {
+                $GLOBALS['log']->warn('UpgradeHistory::checkDependencies() - invalid dependency entry skipped: '
+                    . json_encode($dependent, JSON_PARTIAL_OUTPUT_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE));
+                continue;
+            }
+            // MintHCM #203705 END
             $found = false;
-            $query = "SELECT id FROM $this->table_name WHERE id_name = '".$dependent['id_name']."'";
+            // MintHCM #203705 START
+            //$query = "SELECT id FROM $this->table_name WHERE id_name = '".$dependent['id_name']."'";
+            $query = "SELECT id FROM $this->table_name WHERE id_name = " . $this->db->quoted($dependent['id_name'])
+                . " AND status = 'installed'";
+            // MintHCM #203705 END
             $matches = $this->getList($query);
             if (0 != (is_countable($matches) ? count($matches) : 0)) {
                 foreach ($matches as $match) {
-                    if ($this->is_right_version_greater(explode('.', $match->version), explode('.', $dependent['version']))) {
+                    // MintHCM #203705 START
+                    // A dependency is satisfied when the INSTALLED version is equal to or newer than the
+                    // required one, compared like SugarCRM does: version_compare() with a leading "v"
+                    // ignored and no padding, so 1.2 is older than 1.2.0 and 1.0.0-beta older than 1.0.0.
+                    //if ($this->is_right_version_greater(explode('.', $match->version), explode('.', $dependent['version']))) {
+                    $installed_version = ltrim((string)$match->version, 'v');
+                    $required_version = ltrim((string)$dependent['version'], 'v');
+                    if (version_compare($installed_version, $required_version, '>=')) {
+                    // MintHCM #203705 END
                         $found = true;
                         break;
                     }//fi
