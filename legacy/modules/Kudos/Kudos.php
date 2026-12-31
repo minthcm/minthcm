@@ -89,10 +89,10 @@ class Kudos extends Basic
 
     protected function setName()
     {
-        if (strlen($this->description) <= 30) {
+        if (mb_strlen($this->description, 'UTF-8') <= 30) {
             return $this->name = $this->description;
         }
-        $this->name = substr($this->description, 0, 30) . "...";
+        $this->name = mb_substr($this->description, 0, 30, 'UTF-8') . "...";
     }
 
     public function ACLAccess($view, $is_owner = 'not_set', $in_group = 'not_set')
