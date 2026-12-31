@@ -36,6 +36,7 @@ class CreateRelationshipTool extends AbstractTool implements ToolInterface
                     ],
                     'additional_values' => [
                         'type' => ['object', 'array'],
+                        'default' => [],
                         'anyOf' => [
                             ['type' => 'object', 'additionalProperties' => true],
                             ['type' => 'array', 'items' => ['type' => 'string'], 'maxItems' => 0],

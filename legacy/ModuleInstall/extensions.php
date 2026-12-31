@@ -68,6 +68,8 @@ if (!defined('sugarEntry') || !sugarEntry) {
         "aow" =>     		 array("section" => "aow_actions",	  "extdir" => "Actions",		"file" => 'actions.ext.php', "module" => "AOW_Actions"),
         "pdf" =>     		 array("section" => "pdfs",	          "extdir" => "PDF",		    "file" => 'pdfs.ext.php', "module" => "application"),
         "externaloauthproviders" =>  array("section" => "external_oauth_providers", "extdir" => "ExternalOAuthProviders", "file" => 'externaloauthproviders.ext.php', "module" => "application"),
+        "mintaitools" =>     array("section" => "mintaitools",    "extdir" => "MintAITools",    "file" => 'mintaitools.ext.php', "module" => "application"),
+        "custommintaitools" => array("section" => "custommintaitools", "extdir" => "CustomMintAITools", "file" => 'custom_mintaitools.ext.php', "module" => "application"),
 );
 if (file_exists("custom/application/Ext/Extensions/extensions.ext.php")) {
     include("custom/application/Ext/Extensions/extensions.ext.php");

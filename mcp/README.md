@@ -364,7 +364,23 @@ Example:
 
 ### Adding a UI resource to a tool
 
-Use a dedicated resource class in `Capabilities/Resources/` with the `#[McpResource]` attribute, then link the tool to that resource via `#[McpTool(meta: ...)]`.
+Use a dedicated resource class in `Capabilities/Resources/` with the `#[McpResource]` attribute, then link the tool to that resource in `Server/Tool/McpToolMetadata.php`.
+
+> **Tools are not declared in this directory any more.** A tool comes from one of three layers —
+> the product's own `legacy/include/AI/Tools/Registration/tools.php`, a package contribution in
+> `legacy/custom/Extension/application/Ext/MintAITools/`, or a deployment override in
+> `legacy/custom/Extension/application/Ext/CustomMintAITools/` — implementing
+> `MintHCM\AI\Tools\ToolInterface`, and its name, description and parameter schema come from
+> `getSchema()` — see [legacy/include/AI/README.md](../legacy/include/AI/README.md) for the full
+> mechanism, including the layer order, the `used_by` map and how a higher layer overrides a
+> lower one. `MCPApp` builds
+> the tool list at runtime via `MintHCM\AI\Tools\McpToolRegistryFactory::create()` — MCP's own
+> factory, since MCP is a consumer like any other product installed on MintHCM, just the one the
+> core product itself ships — and registers each tool with `addTool()`; there are no `#[McpTool]`
+> wrapper classes and tool discovery is switched off. Discovery still runs, but only over
+> `Capabilities/Resources/`.
+>
+> Note that MCP reads the **core** channel only, filtered to the `'mcp'` target.
 
 Example resource class:
 
@@ -395,23 +411,20 @@ final class SearchRecordsResource extends AbstractMCPAppResource
 }
 ```
 
-Example tool linking to the resource:
+Example of linking a tool to that resource — one entry in `Server/Tool/McpToolMetadata.php`,
+keyed by the tool's name:
 
 ```php
-use Mcp\Capability\Attribute\McpTool;
-use MintMCP\Capabilities\Resources\SearchRecordsResource;
-
-#[McpTool(
-    name: 'search_records',
-    description: 'Retrieve records from a MintHCM module.',
-    meta: [
-        'ui' => [
-            'resourceUri' => SearchRecordsResource::URI,
-            'visibility' => ['model', 'app'],
-        ],
+'search_records' => [
+    'ui' => [
+        'resourceUri' => SearchRecordsResource::URI,
+        'visibility' => ['model', 'app'],
     ],
-)]
+],
 ```
+
+This deliberately lives here rather than in the tool's own `getSchema()`: which MCP app renders
+a result is a fact about this protocol, and means nothing to an agent calling the same tool.
 
 `resourceUri` should follow the `ui://mint-mcp/<tool-name>` convention used by Mint MCP resources.
 
