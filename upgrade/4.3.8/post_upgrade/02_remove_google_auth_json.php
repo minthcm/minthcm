@@ -49,7 +49,8 @@ return function (OutputInterface $output): bool
             continue;
         }
 
-        $backup = $file . '.bak.4.3.8';
+        // Keep the .php extension: the file holds credentials and must never be served as plain text.
+        $backup = substr($file, 0, -strlen('.php')) . '.bak.4.3.8.php';
         if (!file_exists($backup) && !@copy($file, $backup)) {
             $output->writeln("  <error>Could not back up {$name} to " . basename($backup) . ". Aborting.</error>");
             return false;
