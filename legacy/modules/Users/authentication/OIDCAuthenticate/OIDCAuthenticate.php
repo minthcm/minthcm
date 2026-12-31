@@ -439,7 +439,16 @@ class OIDCAuthenticate extends SugarAuthenticate
     }
 
     /**
-     * Performs RP-Initiated Logout if an end-session endpoint is configured.
+     * Performs RP-Initiated Logout if an end-session endpoint is configured
+     * AND this session actually completed an OIDC login.
+     *
+     * `OIDC_logoutEndpoint` being configured is not enough on its own: when the
+     * configured authenticationClass is OIDCAuthenticate, a locally-authenticated
+     * session (see SugarAuthenticate::loginAuthenticate() fallback) also ends up
+     * here, but it never has an id_token to hand the IdP. Redirecting it to the
+     * IdP anyway breaks logout for that session. `logout_id_token` (set by
+     * preLogout() from $_SESSION['oidcIdToken']) is only ever non-empty for a
+     * session that really went through the OIDC flow.
      *
      * @param bool $stay  When true returns the logout URL instead of redirecting.
      * @return string|null  Logout URL when $stay is true, null otherwise.
@@ -449,13 +458,11 @@ class OIDCAuthenticate extends SugarAuthenticate
         global $sugar_config;
 
         $logout_endpoint = $sugar_config['OIDC_logoutEndpoint'] ?? '';
-        if (!empty($logout_endpoint)) {
+        if (!empty($logout_endpoint) && !empty($this->logout_id_token)) {
             $params = [
                 'post_logout_redirect_uri' => $sugar_config['site_url'] . '/legacy/index.php?module=Users&action=Login',
+                'id_token_hint' => $this->logout_id_token,
             ];
-            if (!empty($this->logout_id_token)) {
-                $params['id_token_hint'] = $this->logout_id_token;
-            }
 
             $logout_url = $logout_endpoint . '?' . http_build_query($params);
             if ($stay) {
