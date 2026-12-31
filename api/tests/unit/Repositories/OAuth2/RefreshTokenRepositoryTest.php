@@ -51,14 +51,18 @@ final class RefreshTokenRepositoryTest extends TestCase
         self::assertFalse($repository->isRefreshTokenRevoked('token-id'));
     }
 
-    public function testThrowsExceptionWhenRevokingNonExistentRefreshToken(): void
+    public function testRevokingAlreadyRevokedRefreshTokenIsNoOp(): void
     {
-        $repository = new RefreshTokenRepository($this->createEntityManager(null));
+        // The row is soft-deleted by revokeAccessToken() earlier in the same refresh grant,
+        // so the soft_delete filter hides it - revoking must not throw.
+        $em = $this->createEntityManager(null);
+        $em->expects($this->never())->method('persist');
+        $em->expects($this->never())->method('flush');
 
-        $this->expectException(\InvalidArgumentException::class);
-        $this->expectExceptionMessage('Refresh token is not found for this client');
-
+        $repository = new RefreshTokenRepository($em);
         $repository->revokeRefreshToken('token-id');
+
+        self::assertTrue($repository->isRefreshTokenRevoked('token-id'));
     }
 
     public function testMarksTokenAsRevokedAndFlushesWhenRevokingRefreshToken(): void

@@ -92,18 +92,19 @@ class RefreshTokenRepository implements RefreshTokenRepositoryInterface
 
     /**
      * @inheritdoc
-     *
-     * @throws \InvalidArgumentException When refresh token is not found.
      */
     public function revokeRefreshToken($tokenId)
     {
         $mint_token_repository = $this->entityManager->getRepository(MintToken::class);
-        
+
         /** @var MintToken */
         $token = $mint_token_repository->findOneBy(['refresh_token' => $tokenId]);
 
+        // Access and refresh token share one MintToken row. RefreshTokenGrant calls revokeAccessToken()
+        // first, which soft-deletes that row, so the soft_delete filter hides it here. A token that is
+        // not found is already revoked - revoking it again is a no-op (throwing broke every token refresh).
         if ($token === null) {
-            throw new \InvalidArgumentException('Refresh token is not found for this client');
+            return;
         }
 
         $token->token_is_revoked = true;
