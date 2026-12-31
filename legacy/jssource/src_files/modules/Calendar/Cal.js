@@ -271,9 +271,19 @@ CAL.repeat_type_selected = function () {
       }
    }
 }
-CAL.load_form_in_new_tab = function (module_name, record, edit_all_recurrences, cal_event) {
-    var url = "index.php?module=" + module_name + "&action=DetailView&record=" + record;
-    window.open(url, '_blank');
+// mint start
+CAL.LEFT_MOUSE_BUTTON = 0;
+CAL.MIDDLE_MOUSE_BUTTON = 1;
+// Middle-click and Ctrl/Cmd+click on a calendar entry open the record in a new tab. This lives here
+// and not in modules/Calendar/fullcalendar/ on purpose: the previous implementation patched
+// FullCalendar's EventPointing directly, and the FullCalendar upgrade in #187483 overwrote the
+// vendor bundle and silently dropped it, which is what broke the behaviour. #191868
+CAL.is_new_tab_click = function (jsEvent) {
+   if (jsEvent.button === CAL.MIDDLE_MOUSE_BUTTON) {
+      return true;
+   }
+   // Ctrl/Cmd only counts together with the left button - Ctrl+right-click opens the context menu.
+   return jsEvent.button === CAL.LEFT_MOUSE_BUTTON && (jsEvent.ctrlKey || jsEvent.metaKey);
 }
 // Mint-Vue #191870 start - report the view the user is leaving, so the shell can bring them back to it.
 // The Vue shell owns the navigation but cannot see which view type and date range are on screen,
@@ -314,6 +324,44 @@ CAL.report_return_location = function (date) {
    window.LegacyEventManager.emit("CaptureReturnLocation", CAL.get_view_state(date));
 }
 // Mint-Vue #191870 end
+CAL.load_form_in_new_tab = function (module_name, record, edit_all_recurrences, cal_event) {
+   var legacy_url = "index.php?module=" + module_name + "&action=DetailView&record=" + record;
+   var url = new URL(legacy_url, document.location).href;
+   // The calendar is rendered inside the Vue app's LegacyView iframe. Point the new tab at the Vue
+   // record view so it lands on the same screen a left-click does - CAL.load_form hands the legacy
+   // URL to the Vue router via postMessage, which a new tab cannot do. #191868
+   try {
+      if (window.parent !== window) {
+         url = new URL("#/modules/" + module_name + "/DetailView/" + record, window.parent.location.href).href;
+      }
+   } catch (e) {
+      // Parent window is not reachable - fall back to the legacy URL built above.
+   }
+   window.open(url, '_blank');
+}
+CAL.bind_new_tab_handlers = function (event, element) {
+   if (global_edit != true || !event.module || !event.record) {
+      return;
+   }
+   element.on('mousedown', function (jsEvent) {
+      // Autoscroll is the default action of the middle mousedown, so it has to be suppressed here -
+      // doing it on auxclick would be too late, the scroll cursor is already up by then. #191868
+      if (jsEvent.button === CAL.MIDDLE_MOUSE_BUTTON) {
+         jsEvent.preventDefault();
+      }
+   });
+   element.on('auxclick click', function (jsEvent) {
+      if (!CAL.is_new_tab_click(jsEvent)) {
+         return;
+      }
+      jsEvent.preventDefault();
+      // FullCalendar binds its own click handler on the view container, delegated to the segments,
+      // so this has to stop bubbling - otherwise eventClick would also open the record in this tab.
+      jsEvent.stopPropagation();
+      CAL.load_form_in_new_tab(event.module, event.record, false, event);
+   });
+}
+// mint end
 CAL.load_form = function (module_name, record, edit_all_recurrences, cal_event) {
    // Mint start
    var url = "index.php?module=" + module_name + "&action=DetailView&record=" + record;
@@ -1236,11 +1284,9 @@ $($.fullCalendar).ready(function () {
                CAL.load_form(calEvent.module, calEvent.record, false, calEvent);
             }
          },
-         eventAuxclick: function (calEvent, jsEvent, view) {
-            if (global_edit == true) {
-               CAL.load_form_in_new_tab(calEvent.module, calEvent.record, false, calEvent);
-            }
-        },
+         // No eventAuxclick option here on purpose - FullCalendar has no such trigger. Middle-click
+         // and Ctrl/Cmd+click are handled in eventRender via CAL.bind_new_tab_handlers, so that the
+         // behaviour is not lost again the next time the vendor bundle is upgraded. #191868
          eventDrop: function (event, delta, revertFunc) {
             event_datetime = event.start.format(global_datetime_format);
             var data = {
@@ -1301,6 +1347,9 @@ $($.fullCalendar).ready(function () {
          },
          events: all_events,
          eventRender: function (event, element) {
+            // mint start
+            CAL.bind_new_tab_handlers(event, element);
+            // mint end
             var url = 'index.php?to_pdf=1&module=Home&action=AdditionalDetailsRetrieve&bean=' + event.module + '&id=' + event.id + '&show_buttons=1';
             var title = '<div class="qtip-title-text">' + event.title + '</div>' + '<div class="qtip-title-buttons">' + '</div>';
             var body = SUGAR.language.translate('app_strings', 'LBL_LOADING_PAGE');
