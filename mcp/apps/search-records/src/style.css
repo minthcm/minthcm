@@ -7,9 +7,35 @@
   --border-primary: var(--color-border-primary, #dbdbdb);
   --ring-primary: var(--color-ring-primary, #00654e);
   --success-bg: #e0ecea;
+  --error-text: #b3261e;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg-primary: var(--color-background-primary, #1a1f2b);
+    --bg-secondary: var(--color-background-secondary, #222836);
+    --text-primary: var(--color-text-primary, #e7ebf0);
+    --text-secondary: var(--color-text-secondary, #7fb8d6);
+    --border-primary: var(--color-border-primary, #3a4152);
+    --ring-primary: var(--color-ring-primary, #2fa98c);
+    --success-bg: #1c3630;
+    --error-text: #ff8a80;
+  }
 }
 
 * { box-sizing: border-box; }
+
+/*
+ * A document-level scrollbar toggling on/off changes documentElement.clientWidth, which the
+ * MCP Apps SDK uses to compensate the reported width in its size-changed notification
+ * (see setupSizeChangedNotifications in @modelcontextprotocol/ext-apps). That compensation
+ * flipping in and out was the remaining cause of a host resize feedback loop even after the
+ * layout height was made stable. Reserve the vertical scrollbar's space permanently (instead
+ * of hiding overflow outright) so clientWidth stays constant whether or not scrolling is
+ * actually needed — this keeps results reachable when the host doesn't resize the iframe to
+ * fit, while still preventing the oscillation.
+ */
+html { overflow-y: scroll; overflow-x: hidden; }
 
 body {
   margin: 0;
@@ -33,24 +59,102 @@ body {
   box-shadow: 0 1px 12px rgba(0, 101, 78, 0.08);
 }
 
-.search-records-app__row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+.search-records-app__section-label {
+  display: block;
+  margin: 4px 0 8px;
+  color: var(--text-secondary);
+  font-size: 0.78rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.search-records-app__row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 12px;
+}
 .search-records-app__row:last-child { margin-bottom: 0; }
 
-.search-records-app__input {
+.search-records-app__field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
   flex: 1 1 180px;
   min-width: 140px;
+}
+.search-records-app__field--grow { flex: 2 1 260px; }
+.search-records-app__field--narrow { flex: 0 1 100px; min-width: 80px; }
+
+.search-records-app__label {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.search-records-app__input {
+  width: 100%;
   height: 34px;
   border: 1px solid var(--border-primary);
   border-radius: 4px;
   padding: 0 10px;
   background: var(--bg-primary);
   color: var(--text-primary);
+  font-family: inherit;
 }
 .search-records-app__input:focus {
-  outline: 2px solid var(--ring-primary);
-  outline-offset: 1px;
+  outline: none;
+  box-shadow: 0 0 0 2px var(--ring-primary);
 }
-.search-records-app__input--narrow { flex: 0 1 110px; }
+
+.search-records-app__filters { display: flex; flex-direction: column; gap: 8px; margin-bottom: 8px; }
+
+.search-records-app__filter-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.search-records-app__filter-row .search-records-app__filter-field { flex: 2 1 160px; }
+.search-records-app__filter-row .search-records-app__filter-operator { flex: 1 1 120px; min-width: 100px; }
+.search-records-app__filter-row .search-records-app__filter-value { flex: 2 1 160px; }
+
+.search-records-app__filter-remove {
+  flex: 0 0 auto;
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--border-primary);
+  border-radius: 4px;
+  background: var(--bg-primary);
+  color: var(--text-secondary);
+  cursor: pointer;
+  font-size: 1rem;
+  line-height: 1;
+}
+.search-records-app__filter-remove:hover { color: var(--error-text); border-color: var(--error-text); }
+
+.search-records-app__add-filter {
+  align-self: flex-start;
+  border: 1px dashed var(--ring-primary);
+  border-radius: 4px;
+  background: transparent;
+  color: var(--ring-primary);
+  font-weight: 600;
+  font-size: 0.82rem;
+  height: 28px;
+  padding: 0 10px;
+  cursor: pointer;
+  margin-bottom: 12px;
+  font-family: inherit;
+}
+.search-records-app__add-filter:hover { background: var(--success-bg); }
+
+.search-records-app__actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 4px;
+}
 
 .search-records-app__button {
   border: 1px solid var(--ring-primary);
@@ -59,7 +163,7 @@ body {
   color: #fff;
   font-weight: 600;
   height: 34px;
-  padding: 0 14px;
+  padding: 0 18px;
   cursor: pointer;
   font-family: inherit;
 }
@@ -91,6 +195,7 @@ body {
 }
 
 .search-records-app__meta { color: var(--text-secondary); font-size: 0.86rem; margin-bottom: 8px; }
+.search-records-app__meta--error { color: var(--error-text); font-weight: 600; }
 
 table.search-records-table {
   width: 100%;
@@ -109,3 +214,25 @@ table.search-records-table {
 .search-records-table a:hover { text-decoration: underline; color: #004d3d; }
 
 @keyframes sr-spin { to { transform: rotate(360deg); } }
+
+@media (max-width: 480px) {
+  /* Stack one field per line on narrow screens instead of relying on organic wrap order. */
+  .search-records-app__row,
+  .search-records-app__filter-row {
+    flex-direction: column;
+  }
+  /* flex-basis/flex-grow apply along the (now vertical) main axis in column layout — force
+     fields to size to their content instead of stretching to fill the column's height. */
+  .search-records-app__field,
+  .search-records-app__field--grow,
+  .search-records-app__field--narrow,
+  .search-records-app__filter-row .search-records-app__filter-field,
+  .search-records-app__filter-row .search-records-app__filter-operator,
+  .search-records-app__filter-row .search-records-app__filter-value {
+    flex: 0 0 auto;
+    width: 100%;
+    min-width: 0;
+  }
+  .search-records-app__actions { justify-content: stretch; }
+  .search-records-app__button { width: 100%; }
+}

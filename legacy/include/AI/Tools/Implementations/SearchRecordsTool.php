@@ -6,6 +6,7 @@ use MintHCM\AI\Tools\AbstractTool;
 use MintHCM\AI\Tools\ToolInterface;
 use MintHCM\AI\Tools\ToolSchema;
 use MintHCM\AI\Tools\ToolResult;
+use DBManagerFactory;
 use MintHCM\AI\Tools\Traits\ModuleQueryTrait;
 use MintHCM\AI\Tools\Traits\PaginationTrait;
 use MintHCM\AI\Tools\Enums\LogicalOperator;
@@ -118,6 +119,12 @@ class SearchRecordsTool extends AbstractTool implements ToolInterface
                 $records[] = $record;
             }
 
+            $count_query = $bean->create_list_count_query($bean->create_new_list_query('', $where_clause));
+            $db = DBManagerFactory::getInstance();
+            $count_row = (array) $db->fetchByAssoc($db->query($count_query));
+            $total_count = isset($count_row['c']) ? (int) $count_row['c'] : 0;
+            $result['total_count'] = $total_count;
+
             if ($records === []) {
                 return $this->successResult(
                     "No records found in module {$module_name} with given filters",
@@ -125,7 +132,7 @@ class SearchRecordsTool extends AbstractTool implements ToolInterface
                         'records_returned' => 0,
                         'data' => [],
                         'pagination_info' => [
-                            'total_count' => 0,
+                            'total_count' => $total_count,
                             'current_offset' => $result['current_offset'] ?? $resolved_offset,
                             'records_returned' => 0,
                             'next_offset' => -1,
@@ -134,10 +141,15 @@ class SearchRecordsTool extends AbstractTool implements ToolInterface
                 );
             }
 
-            $payload = $this->formatPaginationData($result, $resolved_offset, [
-                'records_returned' => count($records),
-                'data' => $records,
-            ], $resolved_limit);
+            $payload = $this->formatPaginationData(
+                $result,
+                $resolved_offset,
+                [
+                    'records_returned' => count($records),
+                    'data' => $records,
+                ],
+                $resolved_limit
+            );
 
             return $this->successResult('Records retrieved successfully.', $payload);
         } catch (\Throwable $e) {
