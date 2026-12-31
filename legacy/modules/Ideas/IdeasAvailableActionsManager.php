@@ -5,6 +5,7 @@ class IdeasAvailableActionsManager
     public $available_actions;
     public $idea;
     public $current_user;
+    protected $can_decide = null;
 
     const DISPLAY_ACTION_BUTTONS_STATUSES = ['new', 'in_progress'];
 
@@ -18,6 +19,7 @@ class IdeasAvailableActionsManager
 
     public function getAvailableActions()
     {
+        $this->can_decide = null;
         $this->available_actions['accept'] = $this->getAcceptActionAvailability();
         $this->available_actions['reject'] = $this->getRejectActionAvailability();
         $this->available_actions['forward'] = $this->getForwardActionAvailability();
@@ -26,39 +28,63 @@ class IdeasAvailableActionsManager
 
     protected function getAcceptActionAvailability()
     {
-        return (
-            in_array($this->idea->status, self::DISPLAY_ACTION_BUTTONS_STATUSES)
-            && ($this->isSuperior() || $this->isDecisionMaker())
-        );
+        return $this->canDecide();
     }
 
     protected function getRejectActionAvailability()
     {
-        return (
-            in_array($this->idea->status, self::DISPLAY_ACTION_BUTTONS_STATUSES)
-            && ($this->isSuperior() || $this->isDecisionMaker())
-        );
+        return $this->canDecide();
     }
 
     protected function getForwardActionAvailability()
     {
-        return (
-            (
-                in_array($this->idea->status, self::DISPLAY_ACTION_BUTTONS_STATUSES)
-                && ($this->isSuperior() || $this->isDecisionMaker())
-            )
-            || empty($this->idea->user_id)
-        );
+        return empty($this->idea->user_id) || $this->canDecide();
     }
 
+    /**
+     * Computed once per getAvailableActions() call: the superior chain costs one query per level.
+     */
+    protected function canDecide()
+    {
+        if ($this->can_decide === null) {
+            // Cheap checks first, the superior chain last.
+            $this->can_decide = in_array($this->idea->status, self::DISPLAY_ACTION_BUTTONS_STATUSES)
+                && ($this->isDecisionMaker() || $this->isSuperior());
+        }
+        return $this->can_decide;
+    }
+
+    /**
+     * Walks the author's reports_to_id chain upwards and stops at the current user.
+     * The visited set stops the walk on a cyclic reports_to chain.
+     */
     protected function isSuperior()
     {
-        global $current_user;
-        return in_array($this->current_user->id, $current_user->getSuperiors($current_user));
+        if (empty($this->current_user->id)) {
+            return false;
+        }
+        $visited = [];
+        $user_id = $this->idea->assigned_user_id;
+        while (!empty($user_id) && !isset($visited[$user_id])) {
+            $visited[$user_id] = true;
+            $user_id = $this->getReportsToId($user_id);
+            if (!empty($user_id) && !isset($visited[$user_id]) && $user_id === $this->current_user->id) {
+                return true;
+            }
+        }
+        return false;
     }
 
     protected function isDecisionMaker()
     {
-        return $this->current_user->id == $this->idea->user_id;
+        return !empty($this->current_user->id) && $this->current_user->id == $this->idea->user_id;
+    }
+
+    protected function getReportsToId($user_id)
+    {
+        $db = DBManagerFactory::getInstance();
+        return $db->getOne(
+            'SELECT reports_to_id FROM users WHERE id = ' . $db->quoted($user_id) . ' AND deleted = 0'
+        ) ?: null;
     }
 }

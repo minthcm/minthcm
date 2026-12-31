@@ -185,6 +185,35 @@ Each entry is a component name, dynamically imported from `@/components/{name}/{
 
 The button is hidden once `status` is `Held`. On click, it confirms, then `POST Meetings/closeMeeting` with `{ id, module }`; the controller (`api/modules/Meetings/api/controllers/CloseMeeting.php`) re-checks `edit` ACL, loads the meeting by `id`, sets `status = 'Held'` and saves — triggering normal `before_save`/`after_save` hooks.
 
+**Example — visibility computed on the server** (Ideas: Accept / Reject / Forward, `legacy/modules/Ideas/metadata/recordviewdefs.php`). When "who may run this action" is a business rule rather than an ACL action or a stored field value, compute it in the legacy bean and expose it as a `non-db` field:
+
+1. Define a `non-db` field of type `bool` in `vardefs.php` (here `can_accept`, `can_reject`, `can_forward`), with `massupdate`/`importable`/`reportable`/`studio` set to `false`.
+2. Fill it in the bean's `fill_in_additional_detail_fields()` (here from `IdeasAvailableActionsManager`). `GET /{module}/{id}` appends `non-db` fields from the legacy bean to `attributes`, so the value reaches Vue as-is (`true`/`false`).
+3. Use it in `customVisibility` and set `acl` to the lowest level the user is guaranteed to have (`'view'`) — the decision rule replaces the edit ACL here.
+4. In the endpoint, run **the same rule** again (not the client-sent flag) and return 403 when it fails — see `api/modules/Ideas/api/controllers/IdeaActionController.php`.
+
+```php
+[
+    'key' => 'AcceptIdea',
+    'label' => 'LBL_ACCEPT',
+    'icon' => 'mdi-check',
+    'acl' => 'view',
+    'type' => 'confirm',
+    'confirm' => ['body' => 'LBL_ACCEPT_IDEA_CONFIRM_BODY'],
+    'api_route' => 'Ideas/accept',
+    'customVisibility' => [
+        'conditions' => [
+            ['field' => 'can_accept', 'operator' => '=', 'value' => true],
+        ],
+    ],
+    'onSuccess' => 'reload',
+],
+```
+
+The same flag also works for a custom `BeanAction` subclass that needs its own UI (Ideas `ForwardIdea` checks `bean.attributes.can_forward` and opens `ForwardIdeaPopup.vue` with a `relate` field to Users).
+
+Note: once a panel declares `actions`, the API no longer adds the defaults (`Audit`, `Delete`, `Duplicate` — `MetaController::DEFAULT_ACTIONS`); list them explicitly to keep them.
+
 **Example — `type: 'prompt'` config** (collects one required text value before calling the API):
 
 ```php
