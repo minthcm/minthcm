@@ -4430,7 +4430,6 @@ return array(
     'SuiteCRM\\Robo\\Plugin\\Commands\\UpgradeCommands' => $baseDir . '/lib/Robo/Plugin/Commands/UpgradeCommands.php',
     'SuiteCRM\\Robo\\Traits\\CliRunnerTrait' => $baseDir . '/lib/Robo/Traits/CliRunnerTrait.php',
     'SuiteCRM\\Robo\\Traits\\RoboTrait' => $baseDir . '/lib/Robo/Traits/RoboTrait.php',
-    'SuiteCRM\\Search\\AOD\\LuceneSearchEngine' => $baseDir . '/lib/Search/AOD/LuceneSearchEngine.php',
     'SuiteCRM\\Search\\BasicSearch\\BasicSearchEngine' => $baseDir . '/lib/Search/BasicSearch/BasicSearchEngine.php',
     'SuiteCRM\\Search\\ElasticSearch\\ElasticSearchClientBuilder' => $baseDir . '/lib/Search/ElasticSearch/ElasticSearchClientBuilder.php',
     'SuiteCRM\\Search\\ElasticSearch\\ElasticSearchEngine' => $baseDir . '/lib/Search/ElasticSearch/ElasticSearchEngine.php',

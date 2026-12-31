@@ -5181,7 +5181,6 @@ class ComposerStaticInit2287bdcf645779d2a7de84a18deae506
         'SuiteCRM\\Robo\\Plugin\\Commands\\UpgradeCommands' => __DIR__ . '/../..' . '/lib/Robo/Plugin/Commands/UpgradeCommands.php',
         'SuiteCRM\\Robo\\Traits\\CliRunnerTrait' => __DIR__ . '/../..' . '/lib/Robo/Traits/CliRunnerTrait.php',
         'SuiteCRM\\Robo\\Traits\\RoboTrait' => __DIR__ . '/../..' . '/lib/Robo/Traits/RoboTrait.php',
-        'SuiteCRM\\Search\\AOD\\LuceneSearchEngine' => __DIR__ . '/../..' . '/lib/Search/AOD/LuceneSearchEngine.php',
         'SuiteCRM\\Search\\BasicSearch\\BasicSearchEngine' => __DIR__ . '/../..' . '/lib/Search/BasicSearch/BasicSearchEngine.php',
         'SuiteCRM\\Search\\ElasticSearch\\ElasticSearchClientBuilder' => __DIR__ . '/../..' . '/lib/Search/ElasticSearch/ElasticSearchClientBuilder.php',
         'SuiteCRM\\Search\\ElasticSearch\\ElasticSearchEngine' => __DIR__ . '/../..' . '/lib/Search/ElasticSearch/ElasticSearchEngine.php',
