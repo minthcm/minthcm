@@ -122,27 +122,6 @@ class KReportsController extends SugarController
         }
     }
 
-    public function action_get_teamids()
-    {
-        global $db;
-
-        $safeQuery = $db->quote($_REQUEST['query']);
-
-        $returnArray['count'] = $db->getRowCount($db->query('SELECT id, name FROM teams WHERE deleted = \'0\'  AND name like \'' . $safeQuery . '%\''));
-
-        //if(isset($_REQUEST['query']) && $_REQUEST['query'] != '')
-        $teamResult = $db->limitQuery('SELECT id, name, name_2 FROM teams WHERE deleted = \'0\' AND name like \'' . $safeQuery . '%\'', $_REQUEST['start'], $_REQUEST['limit']);
-        //else
-        //    $usersResult = $db->query('SELECT id, user_name FROM users WHERE deleted = \'0\' AND status = \'Active\'');
-
-        while ($teamRecord = $db->fetchByAssoc($teamResult)) {
-            // bugfix 2010-09-28 since id was asisgned and not user name ..  no properly evaluates active user
-            $returnArray['data'][] = array('value' => $teamRecord['id'], 'text' => $teamRecord['name'] . ' ' . $teamRecord['name_2']);
-        }
-
-        echo json_encode($returnArray);
-    }
-
     public function action_get_securitygroups()
     {
         global $db;
@@ -162,21 +141,8 @@ class KReportsController extends SugarController
         }
 
         echo json_encode($returnArray);
-    }
-
-    public function action_get_korgobjects()
-    {
-        global $db;
-        require_once 'modules/KOrgObjects/KOrgObject.php';
-        $thisOrgObject = new KOrgObject();
-        $safeQuery = $db->quote($_REQUEST['query']);
-        $orgUnitQuery = $thisOrgObject->getEditViewOrgUnitQuery('KReports', $safeQuery);
-        $returnArray['count'] = $db->getRowCount($db->query($orgUnitQuery));
-        $queryObj = $db->limitQuery($orgUnitQuery, $_REQUEST['start'], $_REQUEST['limit']);
-        while ($korgobjectrecord = $db->fetchByAssoc($queryObj)) {
-            $returnArray['data'][] = array('value' => $korgobjectrecord['id'], 'text' => $korgobjectrecord['name']);
-        }
-        echo json_encode($returnArray);
+        // JSON endpoint — stop here, otherwise the MVC appends the full HTML page.
+        sugar_cleanup(true);
     }
 
     public function action_get_autocompletevalues()
@@ -233,6 +199,8 @@ class KReportsController extends SugarController
         }
 
         echo json_encode($returnArray);
+        // JSON endpoint — stop here, otherwise the MVC appends the full HTML page.
+        sugar_cleanup(true);
     }
 
     public function action_getVisualizationPreview()

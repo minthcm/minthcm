@@ -295,7 +295,7 @@ class MetaService
                     if (empty($v) && $v !== '0') {
                         continue; // #MintHCM #131001 - empty panel name causes a fatal error
                     }
-                    if (empty($module_fields[$v['name']])) {
+                    if (!is_array($v) || empty($module_fields[$v['name']])) { // field missing from vardefs
                         continue;
                     }
                     if (empty($array[$panel][$arr_key][$k]['label'])) {

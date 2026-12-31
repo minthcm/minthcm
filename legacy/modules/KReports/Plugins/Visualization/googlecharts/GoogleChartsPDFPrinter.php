@@ -26,7 +26,8 @@ class GoogleChartsPDFPrinter
     public function init($pdf, $charts_data)
     {
         $this->pdf = $pdf;
-        $this->charts_data = $charts_data;
+        // charts_data comes from the request (json_decode) — null when the client sent no charts.
+        $this->charts_data = is_array($charts_data) ? $charts_data : array();
         return $this;
     }
 
