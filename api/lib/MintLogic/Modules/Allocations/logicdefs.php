@@ -1,5 +1,6 @@
 <?php
 
+use MintHCM\Data\BeanFactory;
 use MintHCM\Lib\MintLogic\Exceptions\ValidationException;
 use MintHCM\Lib\MintLogic\Hook;
 
@@ -7,15 +8,17 @@ return [
     'rules' => [
         [
             'hooks' => [Hook::ALL],
-            'triggerFields' => ['workplace_id', 'mode'],
+            'triggerFields' => ['workplace_name', 'workplace_id', 'mode'],
             'trigger' => true,
             'logic' => [
                 'validation' => [
-                    'workplace_id' => [
+                    'workplace_name' => [
                         function ($bean) {
-                            /** @var Workplaces $workplace */
+                            if (empty($bean->workplace_id)) {
+                                return;
+                            }
                             $workplace = BeanFactory::getBean('Workplaces', $bean->workplace_id);
-                            if ('active' !== $workplace->availability) {
+                            if (empty($workplace->id) || 'active' !== $workplace->availability) {
                                 throw new ValidationException('LBL_ERR_WORKPLACE_STATUS');
                             }
                             if ($workplace->mode === 'permanent' && $bean->mode !== 'permanent') {
@@ -31,7 +34,7 @@ return [
         ],
         [
             'hooks' => [Hook::ALL],
-            'triggerFields' => ['id', 'workplace_id', 'mode', 'date_from', 'date_to'],
+            'triggerFields' => ['id', 'workplace_name', 'workplace_id', 'mode', 'date_from', 'date_to'],
             'trigger' => true,
             'logic' => [
                 'validation' => [
@@ -63,20 +66,13 @@ return [
                                 if (empty($end_date) && empty($to_date)) {
                                     throw new ValidationException('LBL_ERR_WORKPLACE_PERIODS');
                                 }
-                                if (empty($end_date) && !empty($to_date) && ($from_date > $start_date || $to_date > $start_date)) {
+                                if (empty($end_date) && !empty($to_date) && $to_date >= $start_date) {
                                     throw new ValidationException('LBL_ERR_WORKPLACE_PERIODS');
                                 }
                                 if (!empty($end_date) && empty($to_date) && $from_date <= $end_date) {
                                     throw new ValidationException('LBL_ERR_WORKPLACE_PERIODS');
                                 }
-                                if (
-                                    $end_date
-                                    && $to_date
-                                    && (
-                                        ($end_date >= $from_date && $start_date <= $from_date)
-                                        || ($end_date <= $from_date && $start_date >= $from_date)
-                                    )
-                                ) {
+                                if ($end_date && $to_date && $from_date <= $end_date && $to_date >= $start_date) {
                                     throw new ValidationException('LBL_ERR_WORKPLACE_PERIODS');
                                 }
                             }

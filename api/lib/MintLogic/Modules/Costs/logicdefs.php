@@ -3,6 +3,7 @@
 use MintHCM\Lib\MintLogic\Formula;
 use MintHCM\Lib\MintLogic\Hook;
 use MintHCM\Lib\MintLogic\Exceptions\ValidationException;
+use MintHCM\Data\BeanFactory;
 
 return [
     'rules' => [
