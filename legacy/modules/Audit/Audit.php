@@ -68,6 +68,12 @@ class Audit extends SugarBean
     public $new_schema = true;
 
     /**
+     * Enum options resolved from vardef 'function', cached per field during get_audit_list().
+     * @var array<string, array|null>
+     */
+    private $functionEnumOptionsCache = [];
+
+    /**
      * @param int $id
      * @param bool $encode
      * @param bool $deleted
@@ -112,6 +118,7 @@ class Audit extends SugarBean
         global $focus, $genericAssocFieldsArray, $moduleAssocFieldsArray, $current_user, $timedate, $app_strings, $dictionary;
 
         $dictionary = $dictionary ?? [];
+        $this->functionEnumOptionsCache = [];
 
         $audit_list = array();
         if (!empty($_REQUEST['record'])) {
@@ -163,28 +170,17 @@ class Audit extends SugarBean
                                         $enum_values[] = $app_list_strings[$domain][$enum_key];
                                     }
                                 }
-                        //View Tools start #41719 #122844
-                        elseif ( isset($focus->field_defs[$row['field_name']]['function']) ) {
-                            if ( isset($focus->field_defs[$row['field_name']]['function']['include']) ) {
-                               $include_file = $focus->field_defs[$row['field_name']]['function']['include'];
-                               if (!file_exists($include_file)) {
-                                  $include_file = str_replace('legacy/', '', $include_file);
-                               }
-                               if (!file_exists($include_file)) {
-                                 $enum_values[] = $enum_key;
-                               } else {
-                                 require_once $include_file;
-                                 if ( is_callable($focus->field_defs[$row['field_name']]['function']['name']) ) {
-                                     $enum_array = call_user_func($focus->field_defs[$row['field_name']]['function']['name']);
-                                     if ( isset($enum_array[$enum_key]) ) {
-                                         $enum_values[] = $enum_array[$enum_key];
-                                     }
-                                 }
-                               }
+                                //View Tools start #41719 #122844
+                                elseif (isset($focus->field_defs[$row['field_name']]['function'])) {
+                                    $enum_array = $this->getFunctionEnumOptions($focus, $row['field_name']);
+                                    if ($enum_array === null) {
+                                        $enum_values[] = $enum_key;
+                                    } elseif (isset($enum_array[$enum_key])) {
+                                        $enum_values[] = $enum_array[$enum_key];
+                                    }
+                                }
+                                //View Tools end #41719 #122844
                             }
-                         }
-                        //View Tools end #41719 #122844
-                     }
                             if (!empty($enum_values)) {
                                 $temp_list[$field['name']] = implode(', ', $enum_values);
                             }
@@ -212,6 +208,54 @@ class Audit extends SugarBean
             }
         }
         return $audit_list;
+    }
+
+    /**
+     * Resolves enum options of a field whose vardef defines them via 'function' instead of 'options'.
+     * The function is called with the standard Sugar signature ($focus, $name, $value, $view, $additional_params),
+     * the same way MassUpdate and MintLogic call it. Results are cached per field for a single get_audit_list() call.
+     *
+     * @param SugarBean $focus
+     * @param string $fieldName
+     * @return array|null Options keyed by enum value; null when the function's include file does not exist.
+     */
+    private function getFunctionEnumOptions($focus, string $fieldName): ?array
+    {
+        if (array_key_exists($fieldName, $this->functionEnumOptionsCache)) {
+            return $this->functionEnumOptionsCache[$fieldName];
+        }
+
+        $vardef = $focus->field_defs[$fieldName];
+        $function = $vardef['function'];
+        $functionName = is_array($function) ? ($function['name'] ?? null) : $function;
+        $options = [];
+
+        if (is_array($function) && !empty($function['include'])) {
+            $includeFile = $function['include'];
+            if (!file_exists($includeFile)) {
+                $includeFile = str_replace('legacy/', '', $includeFile);
+            }
+            if (!file_exists($includeFile)) {
+                return $this->functionEnumOptionsCache[$fieldName] = null;
+            }
+            require_once $includeFile;
+        }
+
+        if (!empty($functionName) && is_callable($functionName)) {
+            $result = call_user_func(
+                $functionName,
+                $focus,
+                $fieldName,
+                $focus->$fieldName ?? null,
+                'Audit',
+                $function['additional_params'] ?? null
+            );
+            if (is_array($result)) {
+                $options = $result;
+            }
+        }
+
+        return $this->functionEnumOptionsCache[$fieldName] = $options;
     }
 
     public function getAssociatedFieldName($fieldName, $fieldValue)
