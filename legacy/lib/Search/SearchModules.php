@@ -119,7 +119,15 @@ class SearchModules
                 $new_unified_search_modules_display[$module]['visible'] = true;
             }
 
-            foreach ($unified_search_modules_display as $module => $data) {
+            // Iterate over all known modules, not only those already present in the display file:
+            // a module missing from the file falls back to its vardefs default, so disabling it
+            // must be persisted explicitly.
+            $known_modules = array_unique(array_merge(
+                array_keys($unified_search_modules_display),
+                array_keys(self::getModulesList())
+            ));
+
+            foreach ($known_modules as $module) {
                 if (!isset($new_unified_search_modules_display[$module])) {
                     $new_unified_search_modules_display[$module]['visible'] = false;
                 }
