@@ -40,7 +40,7 @@ class RegenerateFrontendOAuth2ClientSecret extends Command
             if (!$this->checkKeysExists()) {
                 $io->warning("
                     Private and public keys for OAuth2 not found. Please generate them first in /api/configs.\n
-                    You can generate them by MintCLI command: ./MintCLI oauth2client:createKeys\n
+                    You can generate them by MintCLI command: ./MintCLI oauth2:createKeys\n
                     Or you can use commands:\n
                     cd api/configs\n
                     openssl genrsa -out private.key 2048\n
