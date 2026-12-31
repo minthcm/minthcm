@@ -1,0 +1,1 @@
+import{d as e,a0 as t,_ as n}from"./index-By7BRmvP.js";const i=e({__name:"Pencil",props:{defs:{},hidePencil:{type:Boolean}},emits:["inlineEditBtnClicked"],setup(o,{emit:s}){return t(),(_,c)=>null}}),r=n(i,[["__scopeId","data-v-164b0969"]]);export{r as default};

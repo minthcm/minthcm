@@ -1,0 +1,1 @@
+import{d as e,b as s,f as o,h as p,_ as c}from"./index-By7BRmvP.js";const n={class:"mint-popup-image"},r=["src","alt"],_=e({__name:"MintPopupImage",props:{data:{}},setup(t){const a=t;return(d,i)=>(s(),o("div",n,[p("img",{src:a.data.src,alt:a.data.alt??"",class:"popup-image"},null,8,r)]))}}),l=c(_,[["__scopeId","data-v-ddb9aa20"]]);export{l as default};
