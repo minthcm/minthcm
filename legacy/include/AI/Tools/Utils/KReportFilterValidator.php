@@ -15,6 +15,10 @@ class KReportFilterValidator
     private const OP_ONEOF    = 'oneof';
     private const OP_ONEOFNOT = 'oneofnot';
 
+    private const EDITABLE_FIXED_OPERATOR = 'yfo';
+
+    private const EXACT_MATCH_OPERATORS = ['equals', 'notequal', 'oneof', 'oneofnot'];
+
     private const ALLOWED_OPERATORS = [
         'enum'     => ['oneof', 'oneofnot'],
         'date'     => ['equals', 'notequal', 'before', 'after', 'between'],
@@ -59,11 +63,59 @@ class KReportFilterValidator
 
             $op = strtolower((string) $operator);
             $this->validateOperatorParams($filter, $filter_name, $op);
+            $this->validateOperator(
+                $filter_name,
+                $op,
+                $conditions_by_name[$filter_name],
+                $filter_metadata[$filter_name]['dbType'] ?? null
+            );
 
             if (isset($filter_metadata[$filter_name])) {
                 $this->validateForMetadata($filter, $filter_name, $op, $filter_metadata[$filter_name]);
             }
         }
+    }
+
+    /**
+     * A filter with an operator fixed by the report author (usereditable = 'yfo') accepts only that operator,
+     * matching what get_report_details advertises; other filters are checked against their field type.
+     */
+    private function validateOperator(string $filter_name, string $operator, array $condition, ?string $db_type): void
+    {
+        $fixed_operator = $this->getFixedOperator($condition);
+
+        if ($fixed_operator !== null) {
+            ToolValidation::validateOne(
+                ToolValidation::make($operator, $filter_name)->customValidation(
+                    fn($op) => $op === $fixed_operator,
+                    "Filter '{$filter_name}' has an operator fixed by the report author; operator '{$operator}' is not allowed. Allowed: {$fixed_operator}."
+                )
+            );
+            return;
+        }
+
+        if ($db_type === null) {
+            return;
+        }
+
+        $allowed_operators = self::getAllowedOperators($db_type);
+        ToolValidation::validateOne(
+            ToolValidation::make($operator, $filter_name)->customValidation(
+                fn($op) => in_array($op, $allowed_operators, true),
+                "Filter '{$filter_name}' does not support operator '{$operator}' for type '{$db_type}'. Allowed: " . implode(', ', $allowed_operators) . "."
+            )
+        );
+    }
+
+    private function getFixedOperator(array $condition): ?string
+    {
+        if (($condition['usereditable'] ?? null) !== self::EDITABLE_FIXED_OPERATOR) {
+            return null;
+        }
+
+        $fixed_operator = strtolower((string) ($condition['operator'] ?? ''));
+
+        return $fixed_operator !== '' ? $fixed_operator : null;
     }
 
     private function validateOperatorParams(array $filter, string $filter_name, string $operator): void
@@ -101,17 +153,11 @@ class KReportFilterValidator
         $db_type = $metadata['dbType'] ?? 'unknown';
         $possible_values_raw = $metadata['possible_values'] ?? null;
         $possible_values = null;
-        if (\is_array($possible_values_raw) && !empty($possible_values_raw)) {
+        // Partial-match operators (e.g. 'starts', 'contains') take a text fragment, not an option value.
+        $is_exact_match = in_array($operator, self::EXACT_MATCH_OPERATORS, true);
+        if ($is_exact_match && \is_array($possible_values_raw) && !empty($possible_values_raw)) {
             $possible_values = array_column($possible_values_raw, 'value');
         }
-
-        $allowed_operators = self::getAllowedOperators($db_type);
-        ToolValidation::validateOne(
-            ToolValidation::make($operator, $filter_name)->customValidation(
-                fn($op) => in_array($op, $allowed_operators, true),
-                "Filter '{$filter_name}' does not support operator '{$operator}' for type '{$db_type}'. Allowed: " . implode(', ', $allowed_operators) . "."
-            )
-        );
 
         if ($operator === self::OP_BETWEEN) {
             $this->validateFilterValue($filter_name, $filter['value'] ?? '', $db_type, $possible_values);
