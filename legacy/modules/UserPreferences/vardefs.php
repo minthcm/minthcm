@@ -72,6 +72,9 @@ $GLOBALS['dictionary']['UserPreference'] = array(
     'default' => '0',
     'required'=>false,
     'comment' => 'A flag indicating whether the record has been deleted',
+    'massupdate' => false,
+    'readonly' => true,
+    'importable' => false,
   ),
         'date_entered' => array(
     'name' => 'date_entered',

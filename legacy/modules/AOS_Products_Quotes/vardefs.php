@@ -149,6 +149,9 @@ $dictionary['AOS_Products_Quotes'] = array(
                 'quickcreate' => false,
             ),
             'len' => '26,6',
+            'massupdate' => false,
+            'importable' => false,
+            'readonly' => true,
          ),
         'product_list_price' => array(
             'required' => false,
@@ -179,6 +182,9 @@ $dictionary['AOS_Products_Quotes'] = array(
                 'quickcreate' => false,
             ),
             'len' => '26,6',
+            'massupdate' => false,
+            'importable' => false,
+            'readonly' => true,
          ),
         'product_discount' => array(
             'required' => false,
@@ -209,6 +215,9 @@ $dictionary['AOS_Products_Quotes'] = array(
                 'quickcreate' => false,
             ),
             'len' => '26,6',
+            'massupdate' => false,
+            'importable' => false,
+            'readonly' => true,
          ),
         'product_discount_amount' => array(
             'required' => false,
@@ -239,6 +248,9 @@ $dictionary['AOS_Products_Quotes'] = array(
                 'quickcreate' => false,
             ),
             'len' => '26,6',
+            'massupdate' => false,
+            'importable' => false,
+            'readonly' => true,
          ),
         'discount' => array(
             'required' => false,
@@ -287,6 +299,9 @@ $dictionary['AOS_Products_Quotes'] = array(
                 'quickcreate' => false,
             ),
             'len' => '26,6',
+            'massupdate' => false,
+            'importable' => false,
+            'readonly' => true,
          ),
         'vat_amt' => array(
             'required' => '1',
@@ -317,6 +332,9 @@ $dictionary['AOS_Products_Quotes'] = array(
                 'quickcreate' => false,
             ),
             'len' => '26,6',
+            'massupdate' => false,
+            'importable' => false,
+            'readonly' => true,
          ),
         'product_total_price' => array(
             'required' => '1',
@@ -347,6 +365,9 @@ $dictionary['AOS_Products_Quotes'] = array(
                 'quickcreate' => false,
             ),
             'len' => '26,6',
+            'massupdate' => false,
+            'importable' => false,
+            'readonly' => true,
          ),
         'vat' => array(
             'required' => false,

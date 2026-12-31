@@ -181,7 +181,10 @@ $dictionary['Project'] = array(
             'required' => false,
             'reportable' => false,
             'default' => '0',
-            'comment' => 'A flag indicating whether the record has been deleted'
+            'comment' => 'A flag indicating whether the record has been deleted',
+            'massupdate' => false,
+            'readonly' => true,
+            'importable' => false,
         ),
         'estimated_start_date' =>
             array(

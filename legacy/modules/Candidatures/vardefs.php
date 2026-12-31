@@ -187,12 +187,13 @@ $dictionary['Candidatures'] = array(
             'massupdate' => false,
             'duplicate_merge' => 'disabled',
             'reportable' => '1',
-            'importable' => 'true',
+            'importable' => false,
             'enforced' => '',
             'dependency' => '',
             'related_fields' => array(
                 'currency_id',
             ),
+            'readonly' => true,
         ),
         'gross_amount' => array(
             'name' => 'gross_amount',
@@ -230,12 +231,13 @@ $dictionary['Candidatures'] = array(
             'massupdate' => false,
             'duplicate_merge' => 'disabled',
             'reportable' => '1',
-            'importable' => 'true',
+            'importable' => false,
             'enforced' => '',
             'dependency' => '',
             'related_fields' => array(
                 'currency_id',
             ),
+            'readonly' => true,
         ),
         'net_amount' => array(
             'name' => 'net_amount',
@@ -273,12 +275,13 @@ $dictionary['Candidatures'] = array(
             'massupdate' => false,
             'duplicate_merge' => 'disabled',
             'reportable' => '1',
-            'importable' => 'true',
+            'importable' => false,
             'enforced' => '',
             'dependency' => '',
             'related_fields' => array(
                 'currency_id',
             ),
+            'readonly' => true,
         ),
         'notice' => array(
             'name' => 'notice',
@@ -364,12 +367,13 @@ $dictionary['Candidatures'] = array(
             'massupdate' => false,
             'duplicate_merge' => 'disabled',
             'reportable' => '1',
-            'importable' => 'true',
+            'importable' => false,
             'enforced' => '',
             'dependency' => '',
             'related_fields' => array(
                 'currency_id',
             ),
+            'readonly' => true,
         ),
         'scoring' => array(
             'required' => false,

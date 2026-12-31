@@ -159,6 +159,9 @@ $dictionary['ProspectList'] = array(
             'required' => false,
             'reportable' => false,
             'comment' => 'A flag indicating whether the record has been deleted',
+            'massupdate' => false,
+            'readonly' => true,
+            'importable' => false,
         ),
         'description' => array(
             'name' => 'description',

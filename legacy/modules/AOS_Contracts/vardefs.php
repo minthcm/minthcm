@@ -132,6 +132,9 @@ $dictionary['AOS_Contracts'] = array(
                     'quickcreate' => false,
                 ),
                 'len' => '26,6',
+                'massupdate' => false,
+                'importable' => false,
+                'readonly' => true,
             ),
         'currency_id' =>
             array(
@@ -267,7 +270,7 @@ $dictionary['AOS_Contracts'] = array(
                 'name' => 'contact_id',
                 'vname' => '',
                 'type' => 'id',
-                'massupdate' => 0,
+                'massupdate' => false,
                 'help' => '',
                 'importable' => 'true',
                 'duplicate_merge' => 'disabled',
@@ -275,6 +278,7 @@ $dictionary['AOS_Contracts'] = array(
                 'audited' => 0,
                 'reportable' => 0,
                 'len' => 36,
+                'readonly' => true,
             ),
         'contact' =>
             array(
@@ -381,6 +385,9 @@ $dictionary['AOS_Contracts'] = array(
                     'quickcreate' => false,
                 ),
                 'len' => '26,6',
+                'massupdate' => false,
+                'importable' => false,
+                'readonly' => true,
             ),
         'subtotal_amount' =>
             array(
@@ -413,6 +420,9 @@ $dictionary['AOS_Contracts'] = array(
                     'quickcreate' => false,
                 ),
                 'len' => '26,6',
+                'massupdate' => false,
+                'importable' => false,
+                'readonly' => true,
             ),
         'discount_amount' =>
             array(
@@ -445,6 +455,9 @@ $dictionary['AOS_Contracts'] = array(
                     'quickcreate' => false,
                 ),
                 'len' => '26,6',
+                'massupdate' => false,
+                'importable' => false,
+                'readonly' => true,
             ),
         'tax_amount' =>
             array(
@@ -477,6 +490,9 @@ $dictionary['AOS_Contracts'] = array(
                     'quickcreate' => false,
                 ),
                 'len' => '26,6',
+                'massupdate' => false,
+                'importable' => false,
+                'readonly' => true,
             ),
         'shipping_amount' =>
             array(
@@ -509,6 +525,9 @@ $dictionary['AOS_Contracts'] = array(
                     'quickcreate' => false,
                 ),
                 'len' => '26,6',
+                'massupdate' => false,
+                'importable' => false,
+                'readonly' => true,
             ),
         'shipping_tax' =>
             array(
@@ -566,6 +585,9 @@ $dictionary['AOS_Contracts'] = array(
                     'quickcreate' => false,
                 ),
                 'len' => '26,6',
+                'massupdate' => false,
+                'importable' => false,
+                'readonly' => true,
             ),
         'total_amount' =>
             array(
@@ -600,6 +622,9 @@ $dictionary['AOS_Contracts'] = array(
                     'quickcreate' => false,
                 ),
                 'len' => '26,6',
+                'massupdate' => false,
+                'importable' => false,
+                'readonly' => true,
             ),
         
         'accounts' =>

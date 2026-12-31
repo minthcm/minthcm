@@ -179,4 +179,8 @@ $dictionary['Allocations']['fields']['assigned_user_id']['audited'] = false;
 $dictionary['Allocations']['fields']['assigned_user_id']['comment'] = 'The unique identifier of the user assigned to the record';
 $dictionary['Allocations']['fields']['name']['audited'] = true;
 $dictionary['Allocations']['fields']['name']['comment'] = 'The name or title of the record';
+// Always overwritten in AllocationsLogicHooks::setAllocationName() (before_save) — not user-editable.
+$dictionary['Allocations']['fields']['name']['readonly'] = true;
+$dictionary['Allocations']['fields']['name']['massupdate'] = false;
+$dictionary['Allocations']['fields']['name']['importable'] = false;
 

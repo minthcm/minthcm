@@ -163,6 +163,9 @@ $dictionary['DocumentRevision'] = array(
             'default' => 0,
             'reportable' => false,
             'comment' => 'A flag indicating whether the record has been deleted',
+            'massupdate' => false,
+            'readonly' => true,
+            'importable' => false,
         ),
         'date_modified' => array(
             'name' => 'date_modified',

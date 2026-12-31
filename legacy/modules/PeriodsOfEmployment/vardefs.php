@@ -64,10 +64,9 @@ $dictionary['PeriodsOfEmployment'] = array(
             'boost' => 3,
          ),
          'required' => true,
-         'importable' => 'required',
+         'importable' => false,
          'duplicate_merge' => 'enabled',
          'merge_filter' => 'disabled',
-         'massupdate' => 0,
          'no_default' => false,
          'help' => '',
          'duplicate_merge_dom_value' => '1',
@@ -75,8 +74,9 @@ $dictionary['PeriodsOfEmployment'] = array(
          'inline_edit' => true,
          'reportable' => true,
          'size' => '20',
-         'readonly' => true,
          'comment' => 'The name or title of the record',
+         'readonly' => true,
+         'massupdate' => false,
       ),
       'period_ending_date' =>
       array(

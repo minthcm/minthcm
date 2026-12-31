@@ -410,4 +410,5 @@ VardefManager::createVardef('AppraisalItems', 'AppraisalItems', array('basic', '
 
 $dictionary['AppraisalItems']['fields']['name']['vt_calculated'] = 'concat($appraisal_name, " - ", $parent_name)';
 $dictionary['AppraisalItems']['fields']['name']['comment'] = 'The name or title of the record';
-
+$dictionary['AppraisalItems']['fields']['name']['readonly'] = true;
+$dictionary['AppraisalItems']['fields']['name']['massupdate'] = false;

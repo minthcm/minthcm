@@ -135,7 +135,10 @@ $dictionary['Tracker'] = array(
 		    'type' => 'bool',
 		    'default' => '0',
 		    'reportable'=>false,
-		    'comment' => 'A flag indicating whether the record has been deleted'
+		    'comment' => 'A flag indicating whether the record has been deleted',
+		    'massupdate' => false,
+		    'readonly' => true,
+		    'importable' => false,
 		),
 		'assigned_user_link'=>array (
 		    'name' => 'assigned_user_link',

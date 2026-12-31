@@ -142,4 +142,5 @@ if ( !class_exists('VardefManager') ) {
 VardefManager::createVardef('CareerPaths', 'CareerPaths', array( 'basic', 'assignable', 'security_groups' ));
 
 $dictionary['CareerPaths']['fields']['name']['vt_calculated'] = 'concat($position_to_name)';
-
+$dictionary['CareerPaths']['fields']['name']['readonly'] = true;
+$dictionary['CareerPaths']['fields']['name']['massupdate'] = false;

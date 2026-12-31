@@ -142,6 +142,9 @@ array( 'table' => 'emailman', 'comment' => 'Email campaign queue', 'fields' => a
         'reportable' =>false,
         'comment' => 'A flag indicating whether the record has been deleted',
                 'default' => '0',
+        'massupdate' => false,
+        'readonly' => true,
+        'importable' => false,
     ),
     'related_id' => array(
         'name' => 'related_id',

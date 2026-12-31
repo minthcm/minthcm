@@ -126,6 +126,9 @@ $dictionary['ImportMap'] = array (
             'required'=>false,
             'reportable'=>false,
             'comment' => 'Record deletion indicator',
+            'massupdate' => false,
+            'readonly' => true,
+            'importable' => false,
             ),
         'date_entered' => array (
             'name' => 'date_entered',

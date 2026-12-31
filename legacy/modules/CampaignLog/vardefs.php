@@ -146,7 +146,10 @@ $dictionary['CampaignLog'] = array('audited'=>false,
             'vname' => 'LBL_DELETED',
             'type' => 'bool',
             'reportable'=>false,
-            'comment' => 'A flag indicating whether the record has been deleted'
+            'comment' => 'A flag indicating whether the record has been deleted',
+            'massupdate' => false,
+            'readonly' => true,
+            'importable' => false,
         ),
         'recipient_name' => array(
             'name' => 'recipient_name',
