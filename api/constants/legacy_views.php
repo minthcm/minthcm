@@ -125,14 +125,6 @@ return [
         'list' => false,
         'record' => true,
     ],
-    'AOK_Knowledge_Base_Categories' => [
-        'list' => false,
-        'record' => true,
-    ],
-    'AOK_KnowledgeBase' => [
-        'list' => false,
-        'record' => true,
-    ],
     'FP_events' => [
         'list' => false,
         'record' => true,
@@ -257,34 +249,6 @@ return [
         'list' => false,
         'record' => true,
     ],
-    'Skills' => [
-        'list' => false,
-        'record' => true,
-    ],
-    'Attitudes' => [
-        'list' => false,
-        'record' => true,
-    ],
-    'Knowledge' => [
-        'list' => false,
-        'record' => true,
-    ],
-    'ResponsibilityActivities' => [
-        'list' => false,
-        'record' => true,
-    ],
-    'Improvements' => [
-        'list' => false,
-        'record' => true,
-    ],
-    'Conclusions' => [
-        'list' => false,
-        'record' => true,
-    ],
-    'Problems' => [
-        'list' => false,
-        'record' => true,
-    ],
     'Costs' => [
         'list' => false,
         'record' => false,
@@ -313,10 +277,6 @@ return [
         'list' => false,
         'record' => false,
     ],
-    'Responsibilities' => [
-        'list' => false,
-        'record' => true,
-    ],
     'SpentTime' => [
         'list' => false,
         'record' => false,
@@ -337,10 +297,6 @@ return [
         'list' => false,
         'record' => false,
     ],
-    'PeriodsOfEmployment' => [
-        'list' => false,
-        'record' => true,
-    ],
     'Reservations' => [
         'list' => false,
         'record' => false,
@@ -352,10 +308,6 @@ return [
     'TermsOfEmployment' => [
         'list' => false,
         'record' => false,
-    ],
-    'Trainings' => [
-        'list' => false,
-        'record' => true,
     ],
     'OnboardingOffboardingElements' => [
         'list' => false,
@@ -369,10 +321,6 @@ return [
         'list' => false,
         'record' => true,
     ],
-    'Goals' => [
-        'list' => false,
-        'record' => true,
-    ],
     'Appraisals' => [
         'list' => false,
         'record' => true,
@@ -381,19 +329,7 @@ return [
         'list' => false,
         'record' => true,
     ],
-    'Onboardings' => [
-        'list' => false,
-        'record' => true,
-    ],
-    'Offboardings' => [
-        'list' => false,
-        'record' => true,
-    ],
     'CompetencyRatings' => [
-        'list' => false,
-        'record' => true,
-    ],
-    'Competencies' => [
         'list' => false,
         'record' => true,
     ],
@@ -412,10 +348,6 @@ return [
     'Certificates' => [
         'list' => false,
         'record' => false,
-    ],
-    'Applications' => [
-        'list' => false,
-        'record' => true,
     ],
     'DashboardBackups' => [
         'list' => false,
@@ -492,5 +424,9 @@ return [
     'Positions' => [
         'list' => false,
         'record' => false,
+    ],
+    'AOK_KnowledgeBase' => [
+        'list' => false,
+        'record' => true,
     ],
 ];

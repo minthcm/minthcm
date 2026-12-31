@@ -153,7 +153,7 @@
                                         && !store.bean.isRetrieving"
                                     :ref="element => registerFieldRef(row[n - 1].name, element)"
                                     :view="
-                                        store.bean.logic.readonlyFields.includes(row[n - 1].name)
+                                        store.bean.logic.readonlyFields.includes(row[n - 1].name) || row[n - 1].readonly
                                             ? 'detail'
                                             : store.view
                                     "

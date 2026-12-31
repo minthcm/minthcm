@@ -54,9 +54,6 @@ $layout_defs["Goals"]["subpanel_setup"] = array(
       'title_key' => 'LBL_APPRAISALITEMS',
       'get_subpanel_data' => 'appraisalitems',
       'top_buttons' => array(
-         array(
-            'widget_class' => 'SubPanelTopButtonQuickCreate',
-         ),
       ),
    ),
    'securitygroups' => array(
