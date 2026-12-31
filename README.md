@@ -19,73 +19,48 @@
         </a>
 </p>
 
-[minthcm.org](https://minthcm.org/) is an **open-source, AI-native HCM platform** designed for **Agentic Engineering**.
-
-Build, customize, and deploy HR systems powered by AI agents — with full control over your data, architecture, and infrastructure.
+[MintHCM](https://minthcm.org/) is a free, **AI-enabled open source HCM** (Human Capital Management) system for organizations that care about their most valuable asset: people.
 
 <img width="2880" height="1800" alt="Mint4 - Dashboard" src="https://github.com/user-attachments/assets/6c07a2d4-041c-44c8-b4e4-a04235b7223e" />
 
 ---
 ### 🚀 Why MintHCM?
 
-MintHCM is not just another HR system. It's a **platform for building AI-driven workforce solutions** - with full ownership of your data, code, and infrastructure.
+MintHCM is released under the AGPL-3.0 license. You can download, modify and use it with no license fees, and keep full control over your data, code and infrastructure.
 
-The problem with existing options:
-
-- Traditional SaaS HR — no data sovereignty, no deep customization, vendor lock-in
-- Other open-source HR tools — full control, but no native AI agent ecosystem
-- AI-first SaaS — powerful AI features, but you don't own your data or infrastructure
-
-What makes it different:
-
-- 🤖 Agent-ready by design — not AI features bolted on, but native MCP/A2A/WebMCP architecture built for the agentic era
-- 🔓 Truly open-source — AGPL v3, no gated features, no enterprise-only fork, no phone-home telemetry
-- 🏗️ Framework-level customization — full code and data-model control, not just configuration
-- 🌍 Deploy anywhere — on-prem, cloud, hybrid, edge; any region, any provider, any jurisdiction 
+- 🔓 **Open source:** AGPL-3.0, no gated features, no enterprise-only fork
+- 🤖 **AI-enabled today:** an MCP server is part of the core since version 4.2.0
+- 🏗️ **Customizable:** full access to the code and the data model, not only to configuration
+- 🌍 **Deploy where you want:** on-premise or in any cloud, or start with [MintHCM Cloud](https://minthcm.org/cloud/)
 
 ---
-## 🤖 AI & Agents
+## 🤖 AI in MintHCM
 
-MintHCM is designed to work within modern AI ecosystems and support advanced agent-based architectures:
-- 🔗 MCP / WebMCP — connect HR data and processes to any MCP-compatible AI agent
-- 🤝 A2A (Agent-to-Agent) — orchestrate multi-agent workflows across systems
-- 🖥️ A2UI / AGUi — human ↔ agent collaboration interfaces
-- 🧠 Built-in AI agent — ready to use out of the box
-- 🛠️ Custom agent support — build and deploy your own agents on HR data and processes
+MintHCM is AI-enabled today: AI assistants can already work with it through its MCP (Model Context Protocol) server, part of the core since version 4.2.0.
 
+- 🔗 **MCP server (available):** any MCP client, such as Claude, can search, count and read records, run reports, and create or update data. The assistant works under the permissions of the MintHCM account it signs in with, and requests go directly to your instance. See [AI in MintHCM](https://minthcm.org/ai/) for setup.
+- 🧠 **AI Agents module (early stage, not released):** agents defined as records, triggered by a record save or a status change.
+- 🖥️ **AG-UI (early stage, not released):** a built-in chat that would drive the application.
+- 🌐 **Web MCP (proof of concept outside MintHCM):** markup that would help browser agents read public pages.
 
-- **LLM-agnostic:** Use any model or provider — OpenAI, Anthropic, Mistral, local Llama, or regional sovereign LLMs. No forced dependency on any single AI vendor.
-- **Agentic Engineering:** MintHCM enables teams to design, deploy, and orchestrate agents that automate HR decisions — not just workflows.
+MintHCM is moving towards a headless architecture, where the interface is one of several ways to use the system. Read more: [Headless HCM](https://minthcm.org/headless-hcm/).
 
-> Build HR processes as intelligent, autonomous systems powered by AI.
+MintHCM itself is developed with AI agents under a process with three human gates: plan approval, review before commit and acceptance testing. Read more: [Agentic Engineering](https://minthcm.org/agentic-engineering/).
 
 ---
-## 🚀 Deployment Freedom
+## 🚀 Deployment
 
-Run MintHCM in any environment:
-- 🏢 On-premise infrastructure  
-- ☁️ Public cloud (AWS, Azure, GCP, etc.)  
-- 🔒 Private cloud  
-- 🔀 Hybrid environments  
-
-> No restrictions. No lock-in. Full flexibility.
-
----
-
-## 🧩 What You Can Build
-
-With MintHCM, you can create:
-
-- 🎯 AI-powered recruitment systems  
-- ⚙️ Autonomous HR workflows  
-- 👤 Employee lifecycle management platforms  
-- 💬 Internal HR copilots  
-- 📊 Custom HR solutions tailored to your organization  
+Run MintHCM in the environment you choose:
+- 🏢 On-premise infrastructure
+- ☁️ Public cloud (AWS, Azure, GCP and others)
+- 🔒 Private cloud
+- 🔀 Hybrid environments
+- 🌱 [MintHCM Cloud](https://minthcm.org/cloud/), hosted for you
 
 ---
 ## ⚙️ Core Capabilities
 
-MintHCM provides a full set of HR functionalities, including:
+MintHCM covers the employee lifecycle in more than fifty connected modules, including:
 
 - Recruitment & candidate management
 - Onboarding & offboarding
@@ -97,47 +72,41 @@ MintHCM provides a full set of HR functionalities, including:
 - Organizational structure management
 - Job descriptions & employer branding
 - Resources booking & workplace management
+- Travel & expenses
 - Reporting and analytics
 - [iOS](https://apps.apple.com/pl/app/minthcm/id1622342256) & [Android](https://play.google.com/store/apps/details?id=com.minthcm.mobile&hl=en&gl=US) mobile apps
 
-> All capabilities are fully customizable and extensible.
+MintHCM is soft-HR software: payroll is not included and is connected from another system.
 
 ---
 
 ## 🔌 Extensibility & Architecture
-- Open API for integrations  
-- Modular architecture  
-- Custom workflows and business logic  
-- Flexible data model  
-- Integration with external systems and AI services  
+- REST API for integrations
+- MCP server for AI assistants
+- Modular architecture
+- Custom workflows and business logic
+- Flexible data model
 
 ---
 
 ## 🎯 Who Is It For?
 
 MintHCM is designed for:
-- Enterprises with complex HR processes  
-- Organizations adopting AI in operations  
-- Companies requiring full control over data and infrastructure  
-- System integrators and development teams  
+- Small and mid-sized organizations that want to own their HR data
+- Organizations that want to connect AI assistants to HR data under their own permissions
+- System integrators, implementation partners and development teams
 
 ---
 
 ## 🆓 Open Source
 
-MintHCM is open-source, giving you:
-- Full transparency  
-- Freedom to modify and extend  
-- Independence from vendors  
-- Ability to build custom solutions  
+MintHCM is open source, giving you:
+- Full transparency
+- Freedom to modify and extend
+- Independence from vendors
+- Ability to build custom solutions
 
-Mint is based on two popular, well-known business applications: SugarCRM Community Edition (now SugarAI) and SuiteCRM. This is why we often say that **MintHCM is CRM reinvented**. You all know how much goes into technological development of this type of business software… 
-<br/>
-
-**That's why we need your help.**
-
-
-Thanks to the open code of both SugarCRM CE and SuiteCRM we were able to reintroduce some features, redesign other, and provide brand new system to the users. The code of MintHCM remains open so feel free to use it
+MintHCM is built on the open code of two business applications, SugarCRM Community Edition (now SugarAI) and SuiteCRM, and rebuilt as a dedicated HR system. The code of MintHCM remains open, and we welcome your contributions.
 
 <br/>
 
@@ -155,11 +124,9 @@ MintHCM is based on SuiteCRM, so the API is very similar. However there are a fe
 
 ## Community and Contributions 🤝
 
-MintHCM is built with and for its community — developers, HR professionals, system integrators, and open-source advocates worldwide.
-Be part of the conversation. 
+MintHCM is built with and for its community: developers, HR professionals, system integrators, and open-source advocates worldwide.
+Be part of the conversation.
 - 💬Join our [Discord server](https://discord.gg/zHu8AfCEVb)
-
-
 
 ## i18n 🌐
 
