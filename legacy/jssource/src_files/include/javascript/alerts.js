@@ -245,7 +245,11 @@ Alerts.prototype.updateManager = function () {
       }
       // MintHCM #70313 end
       // Detect format and parse
-      data = JSON.parse(data);
+      try {
+         data = JSON.parse(data);
+      } catch (e) {
+         return false;
+      }
       if(!!data.mint && !!data.mint.notifications && data.mint.notifications.length>0){
          let webpush_enabled = ("Notification" in window) && Notification.permission === "granted";
          for(mint_notification=0;mint_notification<data.mint.notifications.length; mint_notification++){
