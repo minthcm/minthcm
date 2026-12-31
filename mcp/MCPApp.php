@@ -47,11 +47,11 @@ final class MCPApp
             ->setInstructions(
                 "This MCP server provides tools to search, create, update, and delete records across MintHCM modules.\n\n" .
                 "## Documentation-first workflow\n" .
-                "Before performing any task, check the built-in documentation:\n" .
-                "1. Call browse_documentation with a category relevant to your task.\n" .
-                "2. Call get_documentation_entry for each entry you need.\n" .
-                "3. Follow the processes and patterns described in the documentation.\n\n" .
-                "You may browse multiple categories. If a category has no entries, try a different one."
+                "Before your first create, update or delete in a module during a conversation, check the built-in documentation:\n" .
+                "1. Call browse_documentation for each category to see the entry titles.\n" .
+                "2. Call get_documentation_entry only for entries about that module or the task at hand.\n" .
+                "3. If an entry describes a process for the task, follow it step by step, including the decisions it asks you to confirm with the user.\n" .
+                "Reuse what you have already read in the conversation instead of checking again."
             )
             ->setContainer(container())
             ->setSession(new DatabaseSessionStore())
